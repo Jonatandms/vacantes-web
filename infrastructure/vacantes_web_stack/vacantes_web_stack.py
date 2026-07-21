@@ -17,6 +17,11 @@ from constructs import Construct
 
 DOMAIN = "vacantes.jdmdeveloper.dev"
 
+# Dirección ya verificada en SES en esta cuenta (la usa jdmdeveloper-portfolio
+# para su notificador de comentarios) — se reutiliza tal cual como remitente y
+# destinatario del aviso de nuevo registro, sin verificar nada adicional.
+NOTIFY_EMAIL = "info@jdmdeveloper.dev"
+
 # Certificado ACM — viene de VacantesWebCertsStack (us-east-1, obligatorio para
 # CloudFront). Se pega aquí una sola vez tras el primer `cdk deploy
 # VacantesWebCertsStack` (output SiteCertificateArn) — no cambia después (ACM
@@ -186,6 +191,30 @@ class VacantesWebStack(cdk.Stack):
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
             removal_policy=cdk.RemovalPolicy.RETAIN,
         )
+
+        # ── Lambda — aviso por email de cada registro nuevo ───────────────────────
+        # Trigger "Post confirmation" de Cognito: se dispara justo cuando el email
+        # queda verificado. jdmdeveloper.dev ya está verificado en SES en esta
+        # cuenta (lo usa el notificador de comentarios del portfolio), así que no
+        # hace falta verificar nada nuevo para poder enviar desde/hacia info@.
+        registration_notifier_fn = lambda_.Function(self, "RegistrationNotifierFunction",
+            function_name="vacantes-web-registration-notifier",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="registration_notifier.handler.lambda_handler",
+            code=lambda_.Code.from_asset(LAMBDAS_DIR),
+            timeout=cdk.Duration.seconds(10),
+            memory_size=128,
+            log_retention=logs.RetentionDays.ONE_MONTH,
+            environment={
+                "FROM_EMAIL": NOTIFY_EMAIL,
+                "NOTIFY_EMAIL": NOTIFY_EMAIL,
+            },
+        )
+        registration_notifier_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["ses:SendEmail", "ses:SendRawEmail"],
+            resources=["*"],
+        ))
+        user_pool.add_trigger(cognito.UserPoolOperation.POST_CONFIRMATION, registration_notifier_fn)
 
         # Prefijo único a nivel de región entre TODOS los clientes de AWS, no solo
         # esta cuenta — si "vacantes-web-auth" ya estuviera cogido por otro tenant,

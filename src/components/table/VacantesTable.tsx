@@ -73,6 +73,7 @@ export function VacantesTable() {
                   <th
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
+                    className={header.column.id === 'accion' ? styles.sticky : undefined}
                     style={{ cursor: header.column.getCanSort() ? 'pointer' : undefined }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
@@ -86,7 +87,9 @@ export function VacantesTable() {
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                  <td key={cell.id} className={cell.column.id === 'accion' ? styles.sticky : undefined}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
                 ))}
               </tr>
             ))}

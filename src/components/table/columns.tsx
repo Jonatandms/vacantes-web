@@ -26,6 +26,14 @@ export function buildColumns(
       id: 'especialidad',
       header: 'Especialidad',
       accessorFn: (v) => `${v.especialidadCodigo} - ${v.especialidadNombre}`,
+      cell: ({ getValue }) => {
+        const text = getValue<string>();
+        return (
+          <span className={styles.truncate} title={text}>
+            {text}
+          </span>
+        );
+      },
     },
     { id: 'jornada', header: 'Jornada', accessorKey: 'jornada' },
     { id: 'duracion', header: 'Duración', accessorKey: 'duracion' },

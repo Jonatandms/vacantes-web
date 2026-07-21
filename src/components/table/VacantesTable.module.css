@@ -22,9 +22,28 @@
   background: #f1f5f9;
   position: sticky;
   top: 0;
+  z-index: 1;
 }
 
 .table tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* Columna "Elegir" fija a la derecha: es la acción principal, no debería hacer
+   falta hacer scroll horizontal hasta el final de la tabla para llegar a ella. */
+.sticky {
+  position: sticky;
+  right: 0;
+  background: white;
+  box-shadow: -6px 0 8px -6px rgba(15, 23, 42, 0.15);
+}
+
+.table th.sticky {
+  background: #f1f5f9;
+  z-index: 2;
+}
+
+.table tbody tr:hover td.sticky {
   background: #f8fafc;
 }
 
@@ -57,6 +76,15 @@
 
 .routeLink:hover {
   text-decoration: underline;
+}
+
+.truncate {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .badge {
