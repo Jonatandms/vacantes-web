@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useVacantesStore } from '../../store/useVacantesStore';
 import { useGeocodeAllCentros } from '../../hooks/useGeocodeAllCentros';
 import { geocodeProfesor } from '../../lib/geocoding/geocodeProfesor';
-import { isGoogleMapsConfigured } from '../../lib/geocoding/googleMapsLoader';
 import styles from './LocationInput.module.css';
 
 export function LocationInput() {
@@ -17,8 +16,6 @@ export function LocationInput() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(!profesorLocation);
-
-  const configured = isGoogleMapsConfigured();
 
   const handleSubmit = async () => {
     if (!address.trim()) return;
@@ -35,15 +32,6 @@ export function LocationInput() {
       setIsSubmitting(false);
     }
   };
-
-  if (!configured) {
-    return (
-      <div className={styles.error}>
-        Falta configurar <code>VITE_GOOGLE_MAPS_API_KEY</code>. Revisa el README para crear la clave de Google Maps y
-        poder calcular distancias.
-      </div>
-    );
-  }
 
   return (
     <div>
