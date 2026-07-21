@@ -6,9 +6,11 @@ Dos stacks:
   (CloudFront exige que el certificado viva en `us-east-1`, sea cual sea la región del
   resto de recursos).
 - **`VacantesWebStack`** (`eu-west-1`) — todo lo demás: sitio estático (S3+CloudFront),
-  pipeline de importación de centros (S3 → Lambda → DynamoDB → snapshot), y el proxy
+  pipeline de importación de centros (S3 → Lambda → DynamoDB → snapshot), el proxy
   server-side de Google Maps (Lambda + API Gateway, detrás de `/api/*` en la misma
-  distribución CloudFront).
+  distribución CloudFront), y un User Pool de Cognito (auto-registro, Hosted UI) que
+  protege `/api/geocode` y `/api/distance` con un Authorizer — sin sesión válida, API
+  Gateway rechaza la petición antes de llegar al Lambda.
 
 ## Requisitos
 
@@ -40,7 +42,10 @@ Dos stacks:
    una vez si el certificado ya está listo).
 5. Añade el CNAME final en IONOS: `vacantes` → el dominio del output `SiteCDNDomain`
    (algo como `dXXXXXXXXXXXXX.cloudfront.net`).
-6. Sube el build del frontend (o deja que lo haga el pipeline de GitHub Actions,
+6. Copia los outputs `CognitoUserPoolClientId`/`CognitoHostedUiDomain` a los GitHub
+   Secrets `COGNITO_CLIENT_ID`/`COGNITO_HOSTED_UI_DOMAIN` del repo (el workflow los
+   exporta como `VITE_COGNITO_*` en el build del frontend — ver `.env.example`).
+7. Sube el build del frontend (o deja que lo haga el pipeline de GitHub Actions,
    `.github/workflows/deploy.yml`, en cada push a `main`).
 
 ## Cargar / actualizar el directorio de centros

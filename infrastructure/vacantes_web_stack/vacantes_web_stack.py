@@ -8,6 +8,7 @@ from aws_cdk import (
     aws_dynamodb as dynamodb,
     aws_lambda as lambda_,
     aws_apigateway as apigateway,
+    aws_cognito as cognito,
     aws_iam as iam,
     aws_logs as logs,
     aws_certificatemanager as acm,
@@ -147,6 +148,54 @@ class VacantesWebStack(cdk.Stack):
             resources=[f"arn:aws:ssm:{self.region}:{self.account}:parameter{GOOGLE_MAPS_API_KEY_PARAM_NAME}"],
         ))
 
+        # ── Cognito — auto-registro de profesores, vía Hosted UI ──────────────────
+        # Distinto del patrón de admin único de jdmdeveloper-portfolio: aquí
+        # cualquiera puede registrarse (self_sign_up_enabled=True), sin Google.
+        user_pool = cognito.UserPool(self, "VacantesUserPool",
+            user_pool_name="vacantes-web-users",
+            self_sign_up_enabled=True,
+            sign_in_aliases=cognito.SignInAliases(email=True, username=False),
+            auto_verify=cognito.AutoVerifiedAttrs(email=True),
+            standard_attributes=cognito.StandardAttributes(
+                email=cognito.StandardAttribute(required=True, mutable=True),
+            ),
+            password_policy=cognito.PasswordPolicy(
+                min_length=12,
+                require_lowercase=True,
+                require_uppercase=True,
+                require_digits=True,
+                require_symbols=True,
+            ),
+            account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
+            removal_policy=cdk.RemovalPolicy.RETAIN,
+        )
+
+        # Prefijo único a nivel de región entre TODOS los clientes de AWS, no solo
+        # esta cuenta — si "vacantes-web-auth" ya estuviera cogido por otro tenant,
+        # el deploy fallaría y habría que cambiarlo (ej. "vacantes-jdmdeveloper-auth").
+        user_pool_domain = user_pool.add_domain("VacantesUserPoolDomain",
+            cognito_domain=cognito.CognitoDomainOptions(domain_prefix="vacantes-web-auth"),
+        )
+
+        user_pool_client = user_pool.add_client("VacantesUserPoolClient",
+            generate_secret=False,  # cliente público (SPA sin backend)
+            prevent_user_existence_errors=True,
+            o_auth=cognito.OAuthSettings(
+                flows=cognito.OAuthFlows(authorization_code_grant=True),
+                scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
+                callback_urls=[f"https://{DOMAIN}", "http://localhost:5173"],
+                logout_urls=[f"https://{DOMAIN}", "http://localhost:5173"],
+            ),
+            supported_identity_providers=[cognito.UserPoolClientIdentityProvider.COGNITO],
+        )
+
+        # Autoriza /api/geocode y /api/distance a nivel de API Gateway: una
+        # petición sin un id_token de Cognito válido en Authorization se rechaza
+        # ANTES de invocar el Lambda — es la protección real de coste, no solo UX.
+        api_authorizer = apigateway.CognitoUserPoolsAuthorizer(self, "VacantesApiAuthorizer",
+            cognito_user_pools=[user_pool],
+        )
+
         # ── API Gateway — proxy de Google Maps ────────────────────────────────────
         # Recursos definidos como /api/geocode y /api/distance (con el prefijo
         # "api" incluido) a propósito: CloudFront reenvía la ruta completa que
@@ -159,7 +208,7 @@ class VacantesWebStack(cdk.Stack):
             default_cors_preflight_options=apigateway.CorsOptions(
                 allow_origins=[f"https://{DOMAIN}", "http://localhost:5173"],
                 allow_methods=["POST"],
-                allow_headers=["Content-Type"],
+                allow_headers=["Content-Type", "Authorization"],
             ),
             deploy_options=apigateway.StageOptions(
                 stage_name="v1",
@@ -168,8 +217,14 @@ class VacantesWebStack(cdk.Stack):
             ),
         )
         api_resource = api.root.add_resource("api")
-        api_resource.add_resource("geocode").add_method("POST", apigateway.LambdaIntegration(geocode_fn))
-        api_resource.add_resource("distance").add_method("POST", apigateway.LambdaIntegration(distance_fn))
+        api_resource.add_resource("geocode").add_method("POST", apigateway.LambdaIntegration(geocode_fn),
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+            authorizer=api_authorizer,
+        )
+        api_resource.add_resource("distance").add_method("POST", apigateway.LambdaIntegration(distance_fn),
+            authorization_type=apigateway.AuthorizationType.COGNITO,
+            authorizer=api_authorizer,
+        )
 
         # ── CloudFront — sitio principal (S3 por defecto, /api/* a API Gateway) ──
         site_cdn = cloudfront.Distribution(self, "SiteCDN",
@@ -258,4 +313,13 @@ class VacantesWebStack(cdk.Stack):
         cdk.CfnOutput(self, "GithubActionsRoleArn",
             value=github_actions_role.role_arn,
             description="GitHub secret: AWS_DEPLOY_ROLE_ARN",
+        )
+        cdk.CfnOutput(self, "CognitoUserPoolId", value=user_pool.user_pool_id)
+        cdk.CfnOutput(self, "CognitoUserPoolClientId",
+            value=user_pool_client.user_pool_client_id,
+            description="GitHub secret: COGNITO_CLIENT_ID",
+        )
+        cdk.CfnOutput(self, "CognitoHostedUiDomain",
+            value=user_pool_domain.base_url(),
+            description="GitHub secret: COGNITO_HOSTED_UI_DOMAIN",
         )

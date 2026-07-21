@@ -1,4 +1,5 @@
 import type { GeoPoint } from '../../types/vacante';
+import { apiFetch } from '../apiFetch';
 
 export interface ProfesorGeocodeResult {
   location: GeoPoint;
@@ -13,9 +14,8 @@ interface GeocodeApiResponse {
 
 /** Geocodifica vía nuestro propio backend (/api/geocode) — la key de Google nunca llega al navegador. */
 export async function geocodeProfesor(address: string): Promise<ProfesorGeocodeResult> {
-  const res = await fetch('/api/geocode', {
+  const res = await apiFetch('/api/geocode', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ address }),
   });
 

@@ -1,5 +1,6 @@
 import type { DistanceInfo, GeoPoint } from '../../types/vacante';
 import { getDistanceFromCache, setDistanceInCache } from './geocodeCache';
+import { apiFetch } from '../apiFetch';
 
 export interface DistanceTarget {
   centroCacheKey: string;
@@ -26,9 +27,8 @@ export async function computeDistances(origin: GeoPoint, targets: DistanceTarget
   if (pending.length === 0) return result;
 
   try {
-    const res = await fetch('/api/distance', {
+    const res = await apiFetch('/api/distance', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         origin,
         destinations: pending.map((t) => ({ id: t.centroCacheKey, lat: t.point.lat, lng: t.point.lng })),

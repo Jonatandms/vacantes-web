@@ -15,17 +15,35 @@ pierden. Las llamadas a Google Maps están centralizadas en un backend propio (A
 Lambda): la API key de Google **nunca llega al navegador**, ver "Arquitectura" más
 abajo.
 
+Requiere iniciar sesión (registro gratuito con email) para poder usar la app —
+protege la API de Google de usos anónimos, ver "Autenticación" más abajo. La lista
+final de preferencias se puede exportar a PDF con el botón correspondiente.
+
 ## Puesta en marcha (frontend)
 
 ```bash
 npm install
-npm run dev                  # http://localhost:5173 — /api y /data se proxean al despliegue real (ver vite.config.ts)
-npm run build                # build de producción en dist/
-npm run test                 # tests (vitest)
+cp .env.example .env          # o pega VITE_COGNITO_CLIENT_ID / VITE_COGNITO_DOMAIN a mano
+npm run dev                   # http://localhost:5173 — /api y /data se proxean al despliegue real (ver vite.config.ts)
+npm run build                 # build de producción en dist/
+npm run test                  # tests (vitest)
 ```
 
-No hace falta ninguna variable de entorno para desarrollo local: el frontend no usa
-ninguna API key.
+Las dos variables de entorno (`VITE_COGNITO_CLIENT_ID`, `VITE_COGNITO_DOMAIN`) son
+las del User Pool Client de Cognito ya desplegado — no son secretas (un client ID de
+OAuth público no lo es), solo identifican a qué Cognito hablar. Sácalas de los
+outputs de `cdk deploy` (`CognitoUserPoolClientId`, `CognitoHostedUiDomain`).
+
+## Autenticación
+
+Amazon Cognito con auto-registro (email + contraseña, sin federación con Google),
+vía Hosted UI. El flujo completo (Authorization Code + PKCE, refresco de sesión)
+corre en el navegador — ver `src/lib/auth/`. La protección real no es la pantalla de
+login: `/api/geocode` y `/api/distance` llevan un Cognito Authorizer en API Gateway
+que rechaza cualquier petición sin un `id_token` válido, así que aunque alguien se
+salte la UI, la API sigue cerrada. Cada llamada autenticada también incrementa un
+contador por usuario en DynamoDB (`vacantes-web-centros`, items `USER#<sub>#<kind>`)
+para poder ver cuánto usa la herramienta cada persona.
 
 ## Arquitectura
 

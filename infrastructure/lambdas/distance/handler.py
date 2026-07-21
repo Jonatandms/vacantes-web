@@ -41,6 +41,9 @@ def lambda_handler(event, context):
     if not usage_limiter.try_consume("distance", amount=len(destinations)):
         return _response(429, {"error": "Límite diario de cálculo de distancias alcanzado. Inténtalo más tarde."})
 
+    sub, email = usage_limiter.get_user_claims(event)
+    usage_limiter.record_user_usage("distance", len(destinations), sub, email)
+
     api_key = google_client.get_api_key()
     results: dict[str, dict | None] = {}
 

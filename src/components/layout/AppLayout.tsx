@@ -3,7 +3,9 @@ import { LocationInput } from '../location/LocationInput';
 import { VacantesTable } from '../table/VacantesTable';
 import { SelectedList } from '../selection/SelectedList';
 import { VerificationButton } from '../verification/VerificationButton';
+import { ExportPdfButton } from '../export/ExportPdfButton';
 import { useVacantesStore } from '../../store/useVacantesStore';
+import { logout } from '../../lib/auth/cognitoAuth';
 import styles from './AppLayout.module.css';
 
 export function AppLayout() {
@@ -15,8 +17,15 @@ export function AppLayout() {
   return (
     <div>
       <header className={styles.header}>
-        <h1>Vacantes docentes</h1>
-        <p className={styles.subtitle}>Ordena tus preferencias para el acto de elección de vacantes.</p>
+        <div className={styles.headerTop}>
+          <div>
+            <h1>Vacantes docentes</h1>
+            <p className={styles.subtitle}>Ordena tus preferencias para el acto de elección de vacantes.</p>
+          </div>
+          <button type="button" className={styles.logoutButton} onClick={logout}>
+            Cerrar sesión
+          </button>
+        </div>
       </header>
 
       {vacantes.length === 0 ? (
@@ -48,6 +57,7 @@ export function AppLayout() {
                 </span>
               </div>
               <SelectedList />
+              <ExportPdfButton />
               <VerificationButton />
             </aside>
           </div>

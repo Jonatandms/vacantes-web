@@ -1,5 +1,6 @@
 import { type CentroGeocodeResult, getCentroCacheKey, getCentroFromCache, setCentroInCache } from './geocodeCache';
 import { getCentroFromDataset } from './centrosDataset';
+import { apiFetch } from '../apiFetch';
 
 export interface GeocodeCentroInput {
   codigoCentro: string;
@@ -16,9 +17,8 @@ interface GeocodeApiResponse {
 
 async function geocodeViaApi(query: string): Promise<GeocodeApiResponse | null> {
   try {
-    const res = await fetch('/api/geocode', {
+    const res = await apiFetch('/api/geocode', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ address: query }),
     });
     if (!res.ok) return null;
