@@ -28,6 +28,14 @@
   background-position: right 0.65rem center;
   padding-right: 1.75rem;
   cursor: pointer;
+  /* El navegador dimensiona el <select> cerrado según la opción MÁS ANCHA de la
+     lista (no según el texto visible) — algunas causas/especialidades reales son
+     frases largas y sin este tope el control se dispara de ancho. La lista
+     desplegada sigue mostrando el texto completo de cada opción. */
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .filters select:hover,
