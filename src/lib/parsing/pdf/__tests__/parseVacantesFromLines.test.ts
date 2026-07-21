@@ -198,3 +198,65 @@ describe('parseVacantesFromLines — casos reales del documento de oferta genera
     expect(vacantes[0].especialidadNombre).toBe('COCINA Y PASTELERÍA');
   });
 });
+
+describe('parseVacantesFromLines — casos reales del documento de oferta general/ordinaria ("vacantes grande.pdf")', () => {
+  it('código de vacante corto (1-3 dígitos): antes se perdía y contaminaba la Causa de la vacante anterior', () => {
+    const lines = [
+      '17',
+      '(44004653) IES PABLO SERRANO',
+      'ANDORRA (TERUEL)',
+      '0590 - PROFESORES DE ENSEÑANZA SECUNDARIA',
+      '001 - FILOSOFIA',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Plantilla Definitiva Sin Titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Obligación -',
+      'Obligatoria',
+      '- Causa -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes).toHaveLength(1);
+    expect(vacantes[0].codigoVacante).toBe('17');
+    expect(vacantes[0].obligacion).toBe('Obligatoria');
+  });
+
+  it('campo Obligación (Obligatoria/Voluntaria), ausente en el documento "singular"', () => {
+    const lines = [
+      '6629',
+      '(50020401) CDM ESCUELA DE TÉCNICAS DE SEGURIDAD,',
+      'DEFENSA Y APOYO (ETESDA)',
+      'ZARAGOZA (ZARAGOZA)',
+      '0590 - PROFESORES DE ENSEÑANZA SECUNDARIA',
+      '105 - FORMACION Y ORIENTACION LABORAL',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Cupo Sin titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Obligación -',
+      'Voluntaria',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].obligacion).toBe('Voluntaria');
+    // El nombre del centro termina en un paréntesis que NO es una provincia
+    // ("ETESDA"): no debe confundirse con el límite del nombre de centro.
+    expect(vacantes[0].nombreCentro).toBe('CDM ESCUELA DE TÉCNICAS DE SEGURIDAD, DEFENSA Y APOYO (ETESDA)');
+    expect(vacantes[0].municipio).toBe('ZARAGOZA');
+    expect(vacantes[0].provincia).toBe('ZARAGOZA');
+  });
+
+  it('vacante sin campo Obligación (documento "singular"): queda undefined, no vacío', () => {
+    const { vacantes } = parseVacantesFromLines(documentoCompletoLines);
+    expect(byId(vacantes, '13617').obligacion).toBeUndefined();
+  });
+});

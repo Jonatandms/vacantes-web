@@ -76,6 +76,7 @@ export function parseVacantesFromExcel(data: ArrayBuffer): ParseExcelResult {
       causa: values.causa ?? '',
       jornada: values.jornada ?? '',
       duracion: values.duracion ?? '',
+      obligacion: values.obligacion || undefined,
       horasLectivas: values.horasLectivas || undefined,
       fechaFinalEstimada: values.fechaFinalEstimada || undefined,
       perfilada: isPerfilada(values.perfilada ?? ''),

@@ -94,12 +94,22 @@ navegador → CloudFront (vacantes.jdmdeveloper.dev)
 dinámico del parser correspondiente (pdfjs-dist y xlsx son pesados, no deben ir en
 el bundle inicial):
 
-- **PDF**: formato oficial "Relación de vacantes singulares" del Gobierno de
-  Aragón. `extractPdfLines` + `parseVacantesFromLines`
-  (`src/lib/parsing/pdf/`), verificado contra las 16 vacantes reales de
-  `Vacantes oferta singular 08-06-2026.pdf`, incluyendo casos límite (especialidad
-  envuelta en dos líneas, vacantes perfiladas, distintos cuerpos, bloques sin
-  campos opcionales).
+- **PDF**: el Gobierno de Aragón usa al menos 3 variantes de este documento —
+  "vacantes singulares" (acto de elección semanal), "oferta general/ordinaria a
+  funcionarios" y "oferta ordinaria a interinos, inicio de curso" — cada una con
+  su propia cabecera de página (filtrada como ruido en
+  `extractPdfLines.ts`, `STATIC_NOISE_LINES`) y algunas con campos que las otras
+  no traen (p. ej. `obligacion` — "Obligatoria"/"Voluntaria" — solo aparece en las
+  variantes de oferta general/ordinaria, nunca en la singular). Parseado por
+  `extractPdfLines` y `parseVacantesFromLines` (`src/lib/parsing/pdf/`), verificado
+  contra documentos reales de las 3 variantes: casos límite incluyen especialidad/nombre
+  de centro/nombre de cuerpo envueltos en varias líneas, códigos de vacante de
+  1 a 6 dígitos (los códigos cortos, de 1-3 dígitos, solo aparecen en las
+  variantes de oferta general), municipios con artículo entre paréntesis
+  (`ALMUNIA DE DOÑA GODINA (LA)`) y nombres de centro que también terminan en
+  paréntesis sin ser la provincia (`... (ETESDA)` — se distingue comprobando que
+  el paréntesis final sea una de las 3 provincias de Aragón, ver
+  `PROVINCIAS_ARAGON` en `parseVacantesFromLines.ts`).
 - **Excel (.xlsx)**: columnas equivalentes a los campos del PDF —
   [`docs/excel-column-mapping.md`](docs/excel-column-mapping.md) documenta el
   mapeo exacto de cabeceras reconocidas (`excelColumnMap.ts`) y cómo ajustarlo si

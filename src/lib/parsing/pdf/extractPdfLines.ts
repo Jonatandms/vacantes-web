@@ -15,8 +15,21 @@ GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
  */
 const SEC_LINE = /^SEC - \d{4} - \d+$/;
 const STATIC_NOISE_LINES = [
+  // "Relación de vacantes singulares" (acto de elección semanal)
   /^RELACIÓN DE VACANTES SINGULARES OFERTADAS A/,
   /^INTERINOS PARA EL ACTO DE ELECCIÓN SEMANAL DE$/,
+  // "Relación de vacantes ofertadas a funcionarios..." (oferta general/ordinaria)
+  /^RELACIÓN DE VACANTES OFERTADAS A FUNCIONARIOS$/,
+  /^DE CARRERA Y EN PRACTICAS DE ENSEÑANZA$/,
+  /^SECUNDARIA, PROFESORES ESPECIALISTAS EN$/,
+  /^SECTORES SINGULARES DE FORMACIÓN PROFESIONAL$/,
+  /^Y REGIMEN ESPECIAL PARA EL ACTO DE ELECCIÓN DE$/,
+  /^FUNCIONARIOS DE FECHA: \d{2}\/\d{2}\/\d{4}$/,
+  // "Relación de vacantes ordinarias..." (acto de elección inicio de curso)
+  /^RELACIÓN DE VACANTES ORDINARIAS OFERTADAS A$/,
+  /^INTERINOS PARA EL ACTO DE ELECCIÓN INICIO DE$/,
+  /^CURSO DE FECHA: \d{2}\/\d{2}\/\d{4}$/,
+  // Comunes a todos los formatos
   /^FECHA: \d{2}\/\d{2}\/\d{4}$/,
   /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/,
   /^Página \d+ de \d+$/,

@@ -11,6 +11,7 @@
 export type ZoneLabel =
   | 'Jornada'
   | 'Duración'
+  | 'Obligación'
   | 'Causa'
   | 'Horas Lectivas'
   | 'Fecha Final Estimada'
@@ -22,6 +23,9 @@ export type ZoneLabel =
 export const FORWARD_LABELS: readonly ZoneLabel[] = [
   'Jornada',
   'Duración',
+  // Solo presente en los documentos de oferta general/ordinaria, no en el
+  // "singular": indica si aceptar la vacante es obligatorio o voluntario.
+  'Obligación',
   'Horas Lectivas',
   'Fecha Final Estimada',
   'Perfilada',

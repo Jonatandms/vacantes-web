@@ -42,6 +42,21 @@ export function buildColumns(
     { id: 'jornada', header: 'Jornada', accessorKey: 'jornada', size: 100, minSize: 80 },
     { id: 'duracion', header: 'Duración', accessorKey: 'duracion', size: 130, minSize: 80 },
     {
+      id: 'obligacion',
+      header: 'Obligación',
+      // Ausente en el documento "singular" (acto de elección semanal); solo viene
+      // en la oferta general/ordinaria (acto de elección inicio de curso).
+      accessorFn: (v) => v.obligacion ?? '',
+      cell: ({ getValue }) => {
+        const text = getValue<string>();
+        if (!text) return '—';
+        if (text.toLowerCase() === 'obligatoria') return <span className={styles.badge}>Obligatoria</span>;
+        return text;
+      },
+      size: 110,
+      minSize: 80,
+    },
+    {
       id: 'causa',
       header: 'Causa',
       accessorKey: 'causa',

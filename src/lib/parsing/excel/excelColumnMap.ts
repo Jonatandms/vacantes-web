@@ -13,6 +13,7 @@ export type VacanteFieldKey =
   | 'causa'
   | 'jornada'
   | 'duracion'
+  | 'obligacion'
   | 'horasLectivas'
   | 'fechaFinalEstimada'
   | 'perfilada'
@@ -49,6 +50,7 @@ const COLUMN_ALIASES: Record<VacanteFieldKey, string[]> = {
   causa: ['causa'],
   jornada: ['jornada'],
   duracion: ['duracion'],
+  obligacion: ['obligacion', 'obligatoriedad'],
   horasLectivas: ['horas lectivas'],
   fechaFinalEstimada: ['fecha final estimada', 'fecha final'],
   perfilada: ['perfilada'],

@@ -14,6 +14,8 @@ export interface Vacante {
   causa: string;
   jornada: Jornada;
   duracion: string;
+  /** "Obligatoria" o "Voluntaria". Solo presente en la oferta general/ordinaria, no en el documento "singular". */
+  obligacion?: string;
   horasLectivas?: string;
   fechaFinalEstimada?: string;
   perfilada: boolean;

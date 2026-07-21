@@ -12,7 +12,12 @@ export interface ParsePdfResult {
   errors: ParseError[];
 }
 
-const CODIGO_VACANTE_RE = /^\d{4,6}$/;
+// Aunque el documento "singular" de muestra solo trae códigos de 5 dígitos, los
+// documentos de oferta general/ordinaria incluyen códigos de 1 a 3 dígitos:
+// exigir un mínimo de 4 hacía que esas vacantes no se reconocieran como inicio
+// de bloque, y su contenido entero acababa "colgado" como texto huérfano dentro
+// de la Causa de la vacante anterior (perdiéndose la vacante corta por completo).
+const CODIGO_VACANTE_RE = /^\d{1,6}$/;
 const CENTRO_LINE_RE = /^\((\d{7,8})\)\s+(.+)$/;
 // Grupo del municipio "greedy": algunos municipios llevan su propio paréntesis
 // (p. ej. "ALMUNIA DE DOÑA GODINA (LA) (ZARAGOZA)"), así que la provincia es
@@ -21,6 +26,16 @@ const MUNICIPIO_LINE_RE = /^(.+)\s*\((.+?)\)\s*$/;
 const CUERPO_LINE_RE = /^(\d{3,4})\s*-\s*(.+)$/;
 const ESPECIALIDAD_LINE_RE = /^(\d{3})\s*-\s*(.+)$/;
 const PERCENT_ONLY_RE = /^\(\d+(?:[.,]\d+)?%\)$/;
+// Las 3 únicas provincias de Aragón: usadas para distinguir la línea real de
+// "Municipio (Provincia)" de un nombre de centro que también termina en un
+// paréntesis (p. ej. "CDM ESCUELA... DEFENSA Y APOYO (ETESDA)"), que si no se
+// confundiría con el límite del nombre del centro.
+const PROVINCIAS_ARAGON = ['ZARAGOZA', 'HUESCA', 'TERUEL'];
+
+function isMunicipioLine(line: string): boolean {
+  const match = MUNICIPIO_LINE_RE.exec(line);
+  return match !== null && PROVINCIAS_ARAGON.includes(match[2].trim().toUpperCase());
+}
 
 function findBlockStarts(lines: string[]): number[] {
   const starts: number[] = [];
@@ -85,7 +100,7 @@ function parseBlock(lines: string[], blockIndex: number): { vacante: Vacante | n
   // se consume todo hasta encontrar la línea "Municipio (Provincia)".
   let idx = 2;
   const nombreCentroLines = [centroMatch[2].trim()];
-  while (idx < lines.length && !MUNICIPIO_LINE_RE.test(lines[idx])) {
+  while (idx < lines.length && !isMunicipioLine(lines[idx])) {
     nombreCentroLines.push(lines[idx]);
     idx++;
   }
@@ -146,6 +161,7 @@ function parseBlock(lines: string[], blockIndex: number): { vacante: Vacante | n
     causa: zona.Causa ?? '',
     jornada: zona.Jornada ?? '',
     duracion: zona['Duración'] ?? '',
+    obligacion: zona['Obligación'] || undefined,
     horasLectivas: zona['Horas Lectivas'] || undefined,
     fechaFinalEstimada: zona['Fecha Final Estimada'] || undefined,
     perfilada: (zona.Perfilada ?? '').trim().toLowerCase() === 'si',

@@ -5,6 +5,7 @@ export interface FilterValues {
   especialidad: string;
   jornada: string;
   causa: string;
+  obligacion: string;
   search: string;
 }
 
@@ -15,9 +16,10 @@ interface Props {
   especialidades: string[];
   jornadas: string[];
   causas: string[];
+  obligaciones: string[];
 }
 
-export function VacantesTableFilters({ values, onChange, provincias, especialidades, jornadas, causas }: Props) {
+export function VacantesTableFilters({ values, onChange, provincias, especialidades, jornadas, causas, obligaciones }: Props) {
   const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) => onChange({ ...values, [key]: value });
 
   return (
@@ -60,6 +62,16 @@ export function VacantesTableFilters({ values, onChange, provincias, especialida
           </option>
         ))}
       </select>
+      {obligaciones.length > 0 && (
+        <select value={values.obligacion} onChange={(e) => set('obligacion', e.target.value)}>
+          <option value="">Obligatoria y voluntaria</option>
+          {obligaciones.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }
