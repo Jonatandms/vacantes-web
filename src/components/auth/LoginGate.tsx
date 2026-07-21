@@ -8,7 +8,7 @@ export function LoginGate() {
   return (
     <div className={styles.wrapper}>
       <h1>Vacantes docentes</h1>
-      <p>Ordena tus preferencias para el acto de elección de vacantes. Inicia sesión o regístrate para continuar.</p>
+      <p>Ordena tus preferencias para el acto de elección de vacantes. Inicia sesión para continuar.</p>
       <button
         type="button"
         className={styles.button}
@@ -18,9 +18,9 @@ export function LoginGate() {
           void redirectToLogin();
         }}
       >
-        {isRedirecting ? 'Redirigiendo…' : 'Iniciar sesión / Registrarme'}
+        {isRedirecting ? 'Redirigiendo…' : 'Iniciar sesión'}
       </button>
-      <p className={styles.hint}>El registro es gratuito, solo hace falta un email.</p>
+      <p className={styles.hint}>El acceso es solo por invitación. Si no tienes cuenta, pide que te inviten.</p>
     </div>
   );
 }

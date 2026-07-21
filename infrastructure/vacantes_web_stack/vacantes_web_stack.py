@@ -170,12 +170,15 @@ class VacantesWebStack(cdk.Stack):
             resources=[centros_table.table_arn],
         ))
 
-        # ── Cognito — auto-registro de profesores, vía Hosted UI ──────────────────
-        # Distinto del patrón de admin único de jdmdeveloper-portfolio: aquí
-        # cualquiera puede registrarse (self_sign_up_enabled=True), sin Google.
+        # ── Cognito — acceso solo por invitación, vía Hosted UI ───────────────────
+        # self_sign_up_enabled=False: nadie puede crearse una cuenta por su cuenta.
+        # Para invitar a alguien: `aws cognito-idp admin-create-user` (ver
+        # infrastructure/README.md) — Cognito le manda un email con contraseña
+        # temporal y le obliga a cambiarla en el primer login. Los usuarios ya
+        # registrados no se ven afectados por este cambio.
         user_pool = cognito.UserPool(self, "VacantesUserPool",
             user_pool_name="vacantes-web-users",
-            self_sign_up_enabled=True,
+            self_sign_up_enabled=False,
             sign_in_aliases=cognito.SignInAliases(email=True, username=False),
             auto_verify=cognito.AutoVerifiedAttrs(email=True),
             standard_attributes=cognito.StandardAttributes(

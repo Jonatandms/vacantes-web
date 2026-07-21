@@ -15,9 +15,9 @@ pierden. Las llamadas a Google Maps están centralizadas en un backend propio (A
 Lambda): la API key de Google **nunca llega al navegador**, ver "Arquitectura" más
 abajo.
 
-Requiere iniciar sesión (registro gratuito con email) para poder usar la app —
-protege la API de Google de usos anónimos, ver "Autenticación" más abajo. La lista
-final de preferencias se puede exportar a PDF con el botón correspondiente.
+Requiere iniciar sesión para poder usar la app — el acceso es solo por invitación
+(no hay auto-registro), ver "Autenticación" más abajo. La lista final de
+preferencias se puede exportar a PDF con el botón correspondiente.
 
 ## Puesta en marcha (frontend)
 
@@ -36,14 +36,17 @@ outputs de `cdk deploy` (`CognitoUserPoolClientId`, `CognitoHostedUiDomain`).
 
 ## Autenticación
 
-Amazon Cognito con auto-registro (email + contraseña, sin federación con Google),
-vía Hosted UI. El flujo completo (Authorization Code + PKCE, refresco de sesión)
-corre en el navegador — ver `src/lib/auth/`. La protección real no es la pantalla de
-login: `/api/geocode` y `/api/distance` llevan un Cognito Authorizer en API Gateway
-que rechaza cualquier petición sin un `id_token` válido, así que aunque alguien se
-salte la UI, la API sigue cerrada. Cada llamada autenticada también incrementa un
-contador por usuario en DynamoDB (`vacantes-web-centros`, items `USER#<sub>#<kind>`)
-para poder ver cuánto usa la herramienta cada persona.
+Amazon Cognito con acceso solo por invitación (sin auto-registro, sin federación
+con Google), vía Hosted UI. Para dar acceso a alguien nuevo hay que crearle la
+cuenta a mano — ver "Invitar a un usuario nuevo" en
+[`infrastructure/README.md`](infrastructure/README.md). El flujo de login
+(Authorization Code + PKCE, refresco de sesión) corre en el navegador — ver
+`src/lib/auth/`. La protección real no es la pantalla de login: `/api/geocode` y
+`/api/distance` llevan un Cognito Authorizer en API Gateway que rechaza cualquier
+petición sin un `id_token` válido, así que aunque alguien se salte la UI, la API
+sigue cerrada. Cada llamada autenticada también incrementa un contador por usuario
+en DynamoDB (`vacantes-web-centros`, items `USER#<sub>#<kind>`) para poder ver
+cuánto usa la herramienta cada persona.
 
 ## Arquitectura
 

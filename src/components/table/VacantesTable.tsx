@@ -15,7 +15,7 @@ import { VacantesTableFilters, type FilterValues } from './VacantesTableFilters'
 import { normalizeText } from '../../lib/normalizeText';
 import styles from './VacantesTable.module.css';
 
-const EMPTY_FILTERS: FilterValues = { provincia: '', especialidad: '', jornada: '', causa: '', obligacion: '', search: '' };
+const EMPTY_FILTERS: FilterValues = { provincia: [], especialidad: [], jornada: [], causa: [], obligacion: [], search: '' };
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 250];
 
 export function VacantesTable() {
@@ -42,11 +42,12 @@ export function VacantesTable() {
   const filtered = useMemo(() => {
     const search = normalizeText(filters.search);
     return vacantes.filter((v) => {
-      if (filters.provincia && v.provincia !== filters.provincia) return false;
-      if (filters.especialidad && `${v.especialidadCodigo} - ${v.especialidadNombre}` !== filters.especialidad) return false;
-      if (filters.jornada && v.jornada !== filters.jornada) return false;
-      if (filters.causa && v.causa !== filters.causa) return false;
-      if (filters.obligacion && v.obligacion !== filters.obligacion) return false;
+      if (filters.provincia.length > 0 && !filters.provincia.includes(v.provincia)) return false;
+      if (filters.especialidad.length > 0 && !filters.especialidad.includes(`${v.especialidadCodigo} - ${v.especialidadNombre}`))
+        return false;
+      if (filters.jornada.length > 0 && !filters.jornada.includes(v.jornada)) return false;
+      if (filters.causa.length > 0 && !filters.causa.includes(v.causa)) return false;
+      if (filters.obligacion.length > 0 && (!v.obligacion || !filters.obligacion.includes(v.obligacion))) return false;
       if (search) {
         const haystack = normalizeText(`${v.nombreCentro} ${v.municipio}`);
         if (!haystack.includes(search)) return false;

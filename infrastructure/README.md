@@ -48,6 +48,31 @@ Dos stacks:
 7. Sube el build del frontend (o deja que lo haga el pipeline de GitHub Actions,
    `.github/workflows/deploy.yml`, en cada push a `main`).
 
+## Invitar a un usuario nuevo
+
+El User Pool tiene `self_sign_up_enabled=False`: nadie puede crearse una cuenta
+por su cuenta, así que dar acceso a alguien es una acción manual:
+
+```bash
+aws cognito-idp admin-create-user \
+  --user-pool-id <CognitoUserPoolId> \
+  --username persona@ejemplo.com \
+  --user-attributes Name=email,Value=persona@ejemplo.com Name=email_verified,Value=true \
+  --desired-delivery-mediums EMAIL
+```
+
+Cognito le manda un email con una contraseña temporal; al entrar por primera vez
+en el Hosted UI, se le obliga a cambiarla por la suya (flujo `NEW_PASSWORD_REQUIRED`,
+ya gestionado automáticamente por la Hosted UI, sin nada que tocar en el frontend).
+`CognitoUserPoolId` es un output de `cdk deploy` (o `aws cognito-idp list-user-pools
+--max-results 20`).
+
+Para quitarle el acceso a alguien más adelante:
+
+```bash
+aws cognito-idp admin-disable-user --user-pool-id <CognitoUserPoolId> --username persona@ejemplo.com
+```
+
 ## Cargar / actualizar el directorio de centros
 
 El CSV oficial (`centrosdocentes.catedu.es`, exportado por provincia) se sube a mano:

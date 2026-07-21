@@ -103,3 +103,72 @@ describe('VacantesTable — redimensionar columnas', () => {
     expect(accionHeader.querySelector('[class*="resizer"]')).toBeNull();
   });
 });
+
+describe('VacantesTable — filtros de selección múltiple', () => {
+  function loadTresProvincias() {
+    const zgz = { ...makeVacante(1), provincia: 'ZARAGOZA' };
+    const hue = { ...makeVacante(2), provincia: 'HUESCA' };
+    const ter = { ...makeVacante(3), provincia: 'TERUEL' };
+    useVacantesStore.getState().loadVacantes([zgz, hue, ter], 'test.pdf');
+  }
+
+  it('permite marcar varias provincias a la vez (no solo una)', () => {
+    loadTresProvincias();
+    render(<VacantesTable />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las provincias' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'ZARAGOZA' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'HUESCA' }));
+
+    expect(screen.getByText('IES Número 1')).toBeInTheDocument();
+    expect(screen.getByText('IES Número 2')).toBeInTheDocument();
+    expect(screen.queryByText('IES Número 3')).not.toBeInTheDocument();
+  });
+
+  it('permite dejar el filtro sin ninguna opción marcada (vuelve a mostrar todo)', () => {
+    loadTresProvincias();
+    render(<VacantesTable />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las provincias' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'ZARAGOZA' }));
+    expect(screen.queryByText('IES Número 2')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'ZARAGOZA' }));
+    expect(screen.getByText('IES Número 1')).toBeInTheDocument();
+    expect(screen.getByText('IES Número 2')).toBeInTheDocument();
+    expect(screen.getByText('IES Número 3')).toBeInTheDocument();
+  });
+
+  it('la × del propio filtro lo limpia sin afectar a los demás', () => {
+    loadTresProvincias();
+    render(<VacantesTable />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las provincias' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'ZARAGOZA' }));
+    fireEvent.change(screen.getByPlaceholderText('Buscar por centro o municipio…'), { target: { value: 'Número' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtro de provincia' }));
+
+    expect(screen.getByRole('button', { name: 'Todas las provincias' })).toBeInTheDocument();
+    expect((screen.getByPlaceholderText('Buscar por centro o municipio…') as HTMLInputElement).value).toBe('Número');
+  });
+
+  it('"Quitar filtros" limpia todos los filtros a la vez y solo aparece si hay alguno activo', () => {
+    loadTresProvincias();
+    render(<VacantesTable />);
+
+    expect(screen.queryByRole('button', { name: /Quitar filtros/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas las provincias' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'ZARAGOZA' }));
+    fireEvent.change(screen.getByPlaceholderText('Buscar por centro o municipio…'), { target: { value: 'Número 1' } });
+    expect(screen.queryByText('IES Número 2')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtros/ }));
+
+    expect(screen.getByText('IES Número 1')).toBeInTheDocument();
+    expect(screen.getByText('IES Número 2')).toBeInTheDocument();
+    expect(screen.getByText('IES Número 3')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Quitar filtros/ })).not.toBeInTheDocument();
+  });
+});

@@ -1,11 +1,12 @@
+import { MultiSelectFilter } from './MultiSelectFilter';
 import styles from './VacantesTableFilters.module.css';
 
 export interface FilterValues {
-  provincia: string;
-  especialidad: string;
-  jornada: string;
-  causa: string;
-  obligacion: string;
+  provincia: string[];
+  especialidad: string[];
+  jornada: string[];
+  causa: string[];
+  obligacion: string[];
   search: string;
 }
 
@@ -22,6 +23,17 @@ interface Props {
 export function VacantesTableFilters({ values, onChange, provincias, especialidades, jornadas, causas, obligaciones }: Props) {
   const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) => onChange({ ...values, [key]: value });
 
+  const activeCount =
+    values.provincia.length +
+    values.especialidad.length +
+    values.jornada.length +
+    values.causa.length +
+    values.obligacion.length +
+    (values.search.trim() ? 1 : 0);
+
+  const clearAll = () =>
+    onChange({ provincia: [], especialidad: [], jornada: [], causa: [], obligacion: [], search: '' });
+
   return (
     <div className={styles.filters}>
       <input
@@ -30,47 +42,47 @@ export function VacantesTableFilters({ values, onChange, provincias, especialida
         value={values.search}
         onChange={(e) => set('search', e.target.value)}
       />
-      <select value={values.provincia} onChange={(e) => set('provincia', e.target.value)}>
-        <option value="">Todas las provincias</option>
-        {provincias.map((p) => (
-          <option key={p} value={p}>
-            {p}
-          </option>
-        ))}
-      </select>
-      <select value={values.especialidad} onChange={(e) => set('especialidad', e.target.value)}>
-        <option value="">Todas las especialidades</option>
-        {especialidades.map((e) => (
-          <option key={e} value={e}>
-            {e}
-          </option>
-        ))}
-      </select>
-      <select value={values.jornada} onChange={(e) => set('jornada', e.target.value)}>
-        <option value="">Toda jornada</option>
-        {jornadas.map((j) => (
-          <option key={j} value={j}>
-            {j}
-          </option>
-        ))}
-      </select>
-      <select value={values.causa} onChange={(e) => set('causa', e.target.value)}>
-        <option value="">Toda causa</option>
-        {causas.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
+      <MultiSelectFilter
+        label="Provincia"
+        allLabel="Todas las provincias"
+        options={provincias}
+        selected={values.provincia}
+        onChange={(v) => set('provincia', v)}
+      />
+      <MultiSelectFilter
+        label="Especialidad"
+        allLabel="Todas las especialidades"
+        options={especialidades}
+        selected={values.especialidad}
+        onChange={(v) => set('especialidad', v)}
+      />
+      <MultiSelectFilter
+        label="Jornada"
+        allLabel="Toda jornada"
+        options={jornadas}
+        selected={values.jornada}
+        onChange={(v) => set('jornada', v)}
+      />
+      <MultiSelectFilter
+        label="Causa"
+        allLabel="Toda causa"
+        options={causas}
+        selected={values.causa}
+        onChange={(v) => set('causa', v)}
+      />
       {obligaciones.length > 0 && (
-        <select value={values.obligacion} onChange={(e) => set('obligacion', e.target.value)}>
-          <option value="">Obligatoria y voluntaria</option>
-          {obligaciones.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
+        <MultiSelectFilter
+          label="Obligación"
+          allLabel="Obligatoria y voluntaria"
+          options={obligaciones}
+          selected={values.obligacion}
+          onChange={(v) => set('obligacion', v)}
+        />
+      )}
+      {activeCount > 0 && (
+        <button type="button" className={styles.clearAllButton} onClick={clearAll}>
+          Quitar filtros{activeCount > 1 ? ` (${activeCount})` : ''}
+        </button>
       )}
     </div>
   );

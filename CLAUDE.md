@@ -63,19 +63,27 @@ navegador → CloudFront (vacantes.jdmdeveloper.dev)
   traen coordenadas en la columna `emaps` (extraíbles sin llamar a Google,
   `coords.py`); solo geocodifica de verdad las que no las traen. Actualiza
   DynamoDB (`vacantes-web-centros`) y regenera `data/centros.json` en S3.
-- Autenticación: Cognito con auto-registro (email + contraseña, sin federación),
-  vía Hosted UI. El flujo (Authorization Code + PKCE, refresco de sesión) corre
-  entero en el navegador (`src/lib/auth/`); todas las llamadas a `/api/*` pasan
-  por `src/lib/apiFetch.ts`, que añade el `Authorization: Bearer <id_token>` y
-  limpia la sesión local si la API devuelve 401/403. La protección real no es la
-  UI de login sino el Cognito Authorizer en API Gateway: sin `id_token` válido
-  rechaza la petición antes de llegar al Lambda. Cada llamada autenticada
-  incrementa un contador por usuario en DynamoDB (items `USER#<sub>#<kind>`), y un
-  contador diario (`USAGE#...`) pone un tope duro a las llamadas a Google.
-- Al confirmar el email un usuario nuevo, un trigger "Post confirmation" de
-  Cognito (`infrastructure/lambdas/registration_notifier/`) manda un aviso por
-  SES; nunca debe lanzar excepción, porque Cognito trataría eso como un fallo de
-  la propia confirmación del usuario.
+- Autenticación: Cognito con acceso solo por invitación (`self_sign_up_enabled=False`
+  — nadie puede crearse una cuenta por su cuenta), vía Hosted UI. Invitar a alguien
+  es `aws cognito-idp admin-create-user` (ver "Invitar a un usuario nuevo" en
+  `infrastructure/README.md`). El flujo de login (Authorization Code + PKCE,
+  refresco de sesión) corre entero en el navegador (`src/lib/auth/`); todas las
+  llamadas a `/api/*` pasan por `src/lib/apiFetch.ts`, que añade el
+  `Authorization: Bearer <id_token>` y limpia la sesión local si la API devuelve
+  401/403. La protección real no es la UI de login sino el Cognito Authorizer en
+  API Gateway: sin `id_token` válido rechaza la petición antes de llegar al
+  Lambda. Cada llamada autenticada incrementa un contador por usuario en DynamoDB
+  (items `USER#<sub>#<kind>`), y un contador diario (`USAGE#...`) pone un tope
+  duro a las llamadas a Google.
+- El trigger "Post confirmation" de Cognito hacia
+  `infrastructure/lambdas/registration_notifier/` (aviso por SES) es un resto del
+  antiguo modelo de auto-registro: `AdminCreateUser` + el cambio de contraseña
+  obligatorio en el primer login (`NEW_PASSWORD_REQUIRED`) NO disparan Post
+  Confirmation, así que con el acceso solo por invitación este Lambda ya no se
+  ejecuta en la práctica (tiene sentido: ahora el propio admin es quien crea la
+  cuenta, no necesita que se lo avisen). Nunca debe lanzar excepción si algún día
+  vuelve a dispararse, porque Cognito trataría eso como un fallo de la propia
+  confirmación del usuario.
 - Infraestructura como código en `infrastructure/` (AWS CDK, Python): dos stacks,
   `VacantesWebCertsStack` (certificado ACM en `us-east-1`, obligatorio para
   CloudFront) y `VacantesWebStack` (`eu-west-1`, todo lo demás — sitio, pipeline de
