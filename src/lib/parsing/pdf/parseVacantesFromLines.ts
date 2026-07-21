@@ -14,7 +14,10 @@ export interface ParsePdfResult {
 
 const CODIGO_VACANTE_RE = /^\d{4,6}$/;
 const CENTRO_LINE_RE = /^\((\d{7,8})\)\s+(.+)$/;
-const MUNICIPIO_LINE_RE = /^(.+?)\s*\((.+?)\)\s*$/;
+// Grupo del municipio "greedy": algunos municipios llevan su propio paréntesis
+// (p. ej. "ALMUNIA DE DOÑA GODINA (LA) (ZARAGOZA)"), así que la provincia es
+// siempre el ÚLTIMO paréntesis de la línea, no el primero.
+const MUNICIPIO_LINE_RE = /^(.+)\s*\((.+?)\)\s*$/;
 const CUERPO_LINE_RE = /^(\d{3,4})\s*-\s*(.+)$/;
 const ESPECIALIDAD_LINE_RE = /^(\d{3})\s*-\s*(.+)$/;
 const PERCENT_ONLY_RE = /^\(\d+(?:[.,]\d+)?%\)$/;
@@ -73,17 +76,40 @@ function parseCampoZona(lines: string[]): Partial<Record<ZoneLabel, string>> {
 function parseBlock(lines: string[], blockIndex: number): { vacante: Vacante | null; error: ParseError | null } {
   const codigoVacante = lines[0];
   const centroMatch = CENTRO_LINE_RE.exec(lines[1] ?? '');
-  const municipioMatch = MUNICIPIO_LINE_RE.exec(lines[2] ?? '');
-  const cuerpoMatch = CUERPO_LINE_RE.exec(lines[3] ?? '');
-
-  if (!centroMatch || !municipioMatch || !cuerpoMatch) {
-    return {
-      vacante: null,
-      error: { blockIndex, codigoVacante, message: 'No se han podido leer centro/municipio/cuerpo del bloque.' },
-    };
+  if (!centroMatch) {
+    return { vacante: null, error: { blockIndex, codigoVacante, message: 'No se ha podido leer el centro del bloque.' } };
   }
 
-  let idx = 4;
+  // El nombre del centro puede venir partido en varias líneas (nombres largos,
+  // p. ej. "SEC-IES SECCIÓN DE INSTITUTO DE EDUCACIÓN" + "SECUNDARIA DE BENASQUE"):
+  // se consume todo hasta encontrar la línea "Municipio (Provincia)".
+  let idx = 2;
+  const nombreCentroLines = [centroMatch[2].trim()];
+  while (idx < lines.length && !MUNICIPIO_LINE_RE.test(lines[idx])) {
+    nombreCentroLines.push(lines[idx]);
+    idx++;
+  }
+  const municipioMatch = MUNICIPIO_LINE_RE.exec(lines[idx] ?? '');
+  if (!municipioMatch) {
+    return { vacante: null, error: { blockIndex, codigoVacante, message: 'No se ha podido leer el municipio del bloque.' } };
+  }
+  idx++;
+
+  const cuerpoMatch = CUERPO_LINE_RE.exec(lines[idx] ?? '');
+  if (!cuerpoMatch) {
+    return { vacante: null, error: { blockIndex, codigoVacante, message: 'No se ha podido leer el cuerpo del bloque.' } };
+  }
+  idx++;
+
+  // El nombre del cuerpo también puede venir partido en dos líneas (p. ej.
+  // "PROFESORES ESPECIALISTAS EN SECTORES" + "SINGULARES DE FP"): se consume
+  // hasta la línea de especialidad ("### - Nombre") o la cabecera de bloque.
+  const cuerpoNombreLines = [cuerpoMatch[2].trim()];
+  while (idx < lines.length && !ESPECIALIDAD_LINE_RE.test(lines[idx]) && !isBlockHeaderLabel(lines[idx])) {
+    cuerpoNombreLines.push(lines[idx]);
+    idx++;
+  }
+
   const especialidadLines: string[] = [];
   while (idx < lines.length && !isBlockHeaderLabel(lines[idx])) {
     especialidadLines.push(lines[idx]);
@@ -110,11 +136,11 @@ function parseBlock(lines: string[], blockIndex: number): { vacante: Vacante | n
     id: codigoVacante,
     codigoVacante,
     codigoCentro: centroMatch[1],
-    nombreCentro: centroMatch[2].trim(),
+    nombreCentro: nombreCentroLines.join(' ').trim(),
     municipio: municipioMatch[1].trim(),
     provincia: municipioMatch[2].trim(),
     cuerpoCodigo: cuerpoMatch[1],
-    cuerpoNombre: cuerpoMatch[2].trim(),
+    cuerpoNombre: cuerpoNombreLines.join(' ').trim(),
     especialidadCodigo: especialidadMatch[1],
     especialidadNombre,
     causa: zona.Causa ?? '',

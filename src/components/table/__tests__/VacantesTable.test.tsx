@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { VacantesTable } from '../VacantesTable';
+import { useVacantesStore } from '../../../store/useVacantesStore';
+import type { Vacante } from '../../../types/vacante';
+
+function makeVacante(n: number): Vacante {
+  const id = String(n).padStart(4, '0');
+  return {
+    id,
+    codigoVacante: id,
+    codigoCentro: `c-${id}`,
+    nombreCentro: `IES Número ${n}`,
+    municipio: 'ZARAGOZA',
+    provincia: 'ZARAGOZA',
+    cuerpoCodigo: '0590',
+    cuerpoNombre: 'PROFESORES DE ENSEÑANZA SECUNDARIA',
+    especialidadCodigo: '004',
+    especialidadNombre: 'LENGUA CASTELLANA Y LITERATURA',
+    causa: 'Enfermedad',
+    jornada: 'Completa',
+    duracion: 'Sustitución',
+    perfilada: false,
+  };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  useVacantesStore.getState().reset();
+});
+
+describe('VacantesTable — paginación con muchas vacantes', () => {
+  it('solo muestra una página a la vez y permite navegar entre páginas', () => {
+    const vacantes = Array.from({ length: 120 }, (_, i) => makeVacante(i + 1));
+    useVacantesStore.getState().loadVacantes(vacantes, 'test.pdf');
+
+    render(<VacantesTable />);
+
+    // Tamaño de página por defecto: 50. Solo esas filas están montadas.
+    expect(screen.getAllByRole('button', { name: 'Elegir' })).toHaveLength(50);
+    expect(screen.getByText('IES Número 1')).toBeInTheDocument();
+    expect(screen.queryByText('IES Número 51')).not.toBeInTheDocument();
+    expect(screen.getByText(/120 vacantes — página 1 de 3/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente ›' }));
+    expect(screen.getByText(/página 2 de 3/)).toBeInTheDocument();
+    expect(screen.queryByText('IES Número 1')).not.toBeInTheDocument();
+    expect(screen.getByText('IES Número 51')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '»' }));
+    expect(screen.getByText(/página 3 de 3/)).toBeInTheDocument();
+    expect(screen.getByText('IES Número 101')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente ›' })).toBeDisabled();
+  });
+
+  it('cambiar el tamaño de página vuelve a la primera página con más filas', () => {
+    const vacantes = Array.from({ length: 120 }, (_, i) => makeVacante(i + 1));
+    useVacantesStore.getState().loadVacantes(vacantes, 'test.pdf');
+
+    render(<VacantesTable />);
+
+    fireEvent.change(screen.getByLabelText('Vacantes por página'), { target: { value: '100' } });
+    expect(screen.getAllByRole('button', { name: 'Elegir' })).toHaveLength(100);
+    expect(screen.getByText(/página 1 de 2/)).toBeInTheDocument();
+  });
+
+  it('filtrar vuelve a la página 1 aunque se estuviera en una página posterior', () => {
+    const vacantes = Array.from({ length: 120 }, (_, i) => makeVacante(i + 1));
+    useVacantesStore.getState().loadVacantes(vacantes, 'test.pdf');
+
+    render(<VacantesTable />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente ›' }));
+    expect(screen.getByText(/página 2 de 3/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Buscar por centro o municipio…'), { target: { value: 'Número 1' } });
+    expect(screen.getByText(/página 1 de/)).toBeInTheDocument();
+  });
+});

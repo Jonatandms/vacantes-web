@@ -122,3 +122,79 @@ describe('parseVacantesFromLines — casos de error', () => {
     expect(errors).toHaveLength(1);
   });
 });
+
+describe('parseVacantesFromLines — casos reales del documento de oferta general (no singular)', () => {
+  it('municipio con artículo entre paréntesis: la provincia es el ÚLTIMO paréntesis, no el primero', () => {
+    const lines = [
+      '3111',
+      '(50010533) IES CABAÑAS',
+      'ALMUNIA DE DOÑA GODINA (LA) (ZARAGOZA)',
+      '0590 - PROFESORES DE ENSEÑANZA SECUNDARIA',
+      '001 - FILOSOFIA',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Cupo Sin titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].municipio).toBe('ALMUNIA DE DOÑA GODINA (LA)');
+    expect(vacantes[0].provincia).toBe('ZARAGOZA');
+  });
+
+  it('nombre de centro partido en dos líneas (nombre largo antes de la línea de municipio)', () => {
+    const lines = [
+      '6374',
+      '(22011273) SEC-IES SECCIÓN DE INSTITUTO DE EDUCACIÓN',
+      'SECUNDARIA DE BENASQUE',
+      'BENASQUE (HUESCA)',
+      '0590 - PROFESORES DE ENSEÑANZA SECUNDARIA',
+      '004 - LENGUA CASTELLANA Y LITERATURA',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Cupo Sin titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].nombreCentro).toBe('SEC-IES SECCIÓN DE INSTITUTO DE EDUCACIÓN SECUNDARIA DE BENASQUE');
+    expect(vacantes[0].municipio).toBe('BENASQUE');
+    expect(vacantes[0].provincia).toBe('HUESCA');
+  });
+
+  it('nombre de cuerpo partido en dos líneas (0598 - Profesores Especialistas en Sectores Singulares de FP)', () => {
+    const lines = [
+      '4760',
+      '(50000874) IES JUAN DE LANUZA',
+      'BORJA (ZARAGOZA)',
+      '0598 - PROFESORES ESPECIALISTAS EN SECTORES',
+      'SINGULARES DE FP',
+      '001 - COCINA Y PASTELERÍA',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Plantilla Definitiva Sin Titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].cuerpoCodigo).toBe('0598');
+    expect(vacantes[0].cuerpoNombre).toBe('PROFESORES ESPECIALISTAS EN SECTORES SINGULARES DE FP');
+    expect(vacantes[0].especialidadCodigo).toBe('001');
+    expect(vacantes[0].especialidadNombre).toBe('COCINA Y PASTELERÍA');
+  });
+});

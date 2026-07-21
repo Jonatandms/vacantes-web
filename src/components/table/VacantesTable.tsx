@@ -1,5 +1,13 @@
-import { useMemo, useState } from 'react';
-import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type SortingState } from '@tanstack/react-table';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type PaginationState,
+  type SortingState,
+} from '@tanstack/react-table';
 import { useVacantesDisponibles } from '../../store/selectors';
 import { useVacantesStore } from '../../store/useVacantesStore';
 import { buildColumns } from './columns';
@@ -8,6 +16,7 @@ import { normalizeText } from '../../lib/normalizeText';
 import styles from './VacantesTable.module.css';
 
 const EMPTY_FILTERS: FilterValues = { provincia: '', especialidad: '', jornada: '', causa: '', search: '' };
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 250];
 
 export function VacantesTable() {
   const vacantes = useVacantesDisponibles();
@@ -16,6 +25,7 @@ export function VacantesTable() {
 
   const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
   const [sorting, setSorting] = useState<SortingState>([{ id: 'distanciaKm', desc: false }]);
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 50 });
 
   const provincias = useMemo(() => [...new Set(vacantes.map((v) => v.provincia))].sort(), [vacantes]);
   const especialidades = useMemo(
@@ -45,14 +55,24 @@ export function VacantesTable() {
     [selectVacante, profesorLocation],
   );
 
+  // Al cambiar filtros u orden, la página actual puede dejar de existir (o quedar
+  // a mitad de una lista completamente distinta): siempre se vuelve a la primera.
+  useEffect(() => {
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }, [filters, sorting]);
+
   const table = useReactTable({
     data: filtered,
     columns,
-    state: { sorting },
+    state: { sorting, pagination },
     onSortingChange: setSorting,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
   });
+
+  const pageCount = table.getPageCount();
 
   return (
     <div>
@@ -97,6 +117,38 @@ export function VacantesTable() {
         </table>
         {filtered.length === 0 && <p className={styles.empty}>No quedan vacantes que coincidan con los filtros.</p>}
       </div>
+      {filtered.length > 0 && (
+        <div className={styles.pagination}>
+          <span className={styles.paginationInfo}>
+            {filtered.length} vacante{filtered.length === 1 ? '' : 's'} — página {pagination.pageIndex + 1} de {pageCount}
+          </span>
+          <div className={styles.paginationControls}>
+            <button type="button" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>
+              «
+            </button>
+            <button type="button" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+              ‹ Anterior
+            </button>
+            <button type="button" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+              Siguiente ›
+            </button>
+            <button type="button" onClick={() => table.setPageIndex(pageCount - 1)} disabled={!table.getCanNextPage()}>
+              »
+            </button>
+            <select
+              value={pagination.pageSize}
+              onChange={(e) => table.setPageSize(Number(e.target.value))}
+              aria-label="Vacantes por página"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size} / página
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

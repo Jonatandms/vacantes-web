@@ -1,0 +1,120 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Qué es
+
+SPA (Vite + React + TypeScript) para que un docente ordene sus preferencias en el
+acto de elección semanal de vacantes del Gobierno de Aragón: sube el PDF/Excel
+oficial de vacantes, indica su ubicación, filtra/ordena por distancia y va
+clasificando vacantes en una lista de preferencias reordenable (drag&drop o
+escribiendo la posición). Exporta la lista final a PDF. En producción:
+[vacantes.jdmdeveloper.dev](https://vacantes.jdmdeveloper.dev).
+
+Todo el estado de sesión (fichero cargado, selección, orden) vive solo en
+`localStorage` del navegador (Zustand `persist`, key `vacantes-web:session:v1`)
+— no hay backend de datos de usuario, solo el proxy de Maps y el contador de uso.
+
+## Comandos
+
+```bash
+npm run dev          # http://localhost:5173 — /api y /data se proxean al despliegue real (vite.config.ts)
+npm run build        # tsc -b && vite build
+npm run lint         # oxlint
+npm run test         # vitest run (una sola pasada)
+npm run test:watch   # vitest en watch
+npx vitest run src/lib/parsing/pdf/__tests__/parseVacantesFromLines.test.ts   # un único archivo de test
+npx vitest run -t "nombre del test"                                          # un test por nombre
+```
+
+Frontend sin backend local: no hay `npm run dev` de una API propia. `/api/*` y
+`/data/*` se proxean al despliegue real de producción (ver `vite.config.ts`), así
+que en local se llama a la infraestructura AWS ya desplegada.
+
+Infraestructura (`infrastructure/`, AWS CDK en Python): comandos y orden de
+despliegue en [`infrastructure/README.md`](infrastructure/README.md)
+(`cdk diff`, `cdk deploy --all`, etc.). Requiere venv propio con
+`pip install -r infrastructure/requirements.txt`.
+
+## Arquitectura
+
+```text
+navegador → CloudFront (vacantes.jdmdeveloper.dev)
+              ├─ / (default)  → S3 (SPA + data/centros.json)
+              └─ /api/*       → API Gateway (Cognito Authorizer) → Lambda (geocode / distance)
+                                                                        ↓
+                                                                Google Maps REST API
+                                                           (key en SSM, solo la lee el Lambda)
+```
+
+- La API key de Google **nunca llega al navegador**: `geocode`/`distance` son
+  Lambdas Python sin dependencias externas que llaman a la REST API de Google
+  directamente (`infrastructure/lambdas/common/google_client.py`), leyendo la key
+  desde SSM Parameter Store.
+- **`GET /data/centros.json`**: snapshot estático con las coordenadas de ~1.064
+  centros educativos de Aragón. Es la primera fuente que consulta el frontend
+  (`src/lib/geocoding/centrosDataset.ts`) — cubre la inmensa mayoría de los centros
+  sin llamar a ninguna API. Solo se recurre a `POST /api/geocode` / `/api/distance`
+  para geocodificar la dirección propia del profesor y como último recurso si un
+  centro no está en el snapshot.
+- **`CentrosImportFunction`** (`infrastructure/lambdas/centros_import/`): Lambda
+  disparada al subir el CSV oficial a
+  `s3://vacantes-web-centros-import-<account>/uploads/`. La mayoría de filas ya
+  traen coordenadas en la columna `emaps` (extraíbles sin llamar a Google,
+  `coords.py`); solo geocodifica de verdad las que no las traen. Actualiza
+  DynamoDB (`vacantes-web-centros`) y regenera `data/centros.json` en S3.
+- Autenticación: Cognito con auto-registro (email + contraseña, sin federación),
+  vía Hosted UI. El flujo (Authorization Code + PKCE, refresco de sesión) corre
+  entero en el navegador (`src/lib/auth/`); todas las llamadas a `/api/*` pasan
+  por `src/lib/apiFetch.ts`, que añade el `Authorization: Bearer <id_token>` y
+  limpia la sesión local si la API devuelve 401/403. La protección real no es la
+  UI de login sino el Cognito Authorizer en API Gateway: sin `id_token` válido
+  rechaza la petición antes de llegar al Lambda. Cada llamada autenticada
+  incrementa un contador por usuario en DynamoDB (items `USER#<sub>#<kind>`), y un
+  contador diario (`USAGE#...`) pone un tope duro a las llamadas a Google.
+- Al confirmar el email un usuario nuevo, un trigger "Post confirmation" de
+  Cognito (`infrastructure/lambdas/registration_notifier/`) manda un aviso por
+  SES; nunca debe lanzar excepción, porque Cognito trataría eso como un fallo de
+  la propia confirmación del usuario.
+- Infraestructura como código en `infrastructure/` (AWS CDK, Python): dos stacks,
+  `VacantesWebCertsStack` (certificado ACM en `us-east-1`, obligatorio para
+  CloudFront) y `VacantesWebStack` (`eu-west-1`, todo lo demás — sitio, pipeline de
+  centros, proxy de Maps, Cognito). Ver `infrastructure/README.md` para el orden
+  de despliegue (el certificado y el parámetro SSM de la API key son pasos
+  manuales previos al primer `cdk deploy`).
+- CI/CD: `.github/workflows/deploy.yml`, en cada push a `main` — primero
+  `cdk deploy --all`, luego build del frontend (con `VITE_COGNITO_*` inyectadas
+  desde GitHub Secrets) y `aws s3 sync` a S3 excluyendo `data/*` (ese directorio lo
+  mantiene al día `CentrosImportFunction`, no el build del frontend) + invalidación
+  de CloudFront.
+
+### Parsing de ficheros de vacantes
+
+`src/lib/parsing/parseVacantesFile.ts` decide por extensión y hace `import()`
+dinámico del parser correspondiente (pdfjs-dist y xlsx son pesados, no deben ir en
+el bundle inicial):
+
+- **PDF**: formato oficial "Relación de vacantes singulares" del Gobierno de
+  Aragón. `extractPdfLines` + `parseVacantesFromLines`
+  (`src/lib/parsing/pdf/`), verificado contra las 16 vacantes reales de
+  `Vacantes oferta singular 08-06-2026.pdf`, incluyendo casos límite (especialidad
+  envuelta en dos líneas, vacantes perfiladas, distintos cuerpos, bloques sin
+  campos opcionales).
+- **Excel (.xlsx)**: columnas equivalentes a los campos del PDF —
+  [`docs/excel-column-mapping.md`](docs/excel-column-mapping.md) documenta el
+  mapeo exacto de cabeceras reconocidas (`excelColumnMap.ts`) y cómo ajustarlo si
+  un fichero real trae cabeceras distintas.
+
+### Estado y UI
+
+- `src/store/useVacantesStore.ts` (Zustand + `persist`): única fuente de verdad —
+  vacantes parseadas, ubicación del profesor, orden de selección, estado de
+  geocodificación. `reorderSelected`/`reorderByManualPosition` comparten
+  `src/lib/moveItem.ts` (misma lógica para drag&drop y edición manual de posición).
+  El `partialize` solo persiste los campos de datos, no el estado transitorio de
+  geocodificación (`geocodingStatus`/`geocodingProgress` se resetean a `idle` en
+  cada `loadVacantes`/`reset`).
+- `src/components/`: subida de fichero, input de ubicación, tabla de vacantes
+  (`@tanstack/react-table`), lista de seleccionadas (dnd-kit), modal de
+  verificación (comprueba que no queden vacantes sin clasificar), export a PDF
+  (`jspdf`).
