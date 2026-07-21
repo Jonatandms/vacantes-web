@@ -89,7 +89,8 @@ class VacantesWebStack(cdk.Stack):
                 "TABLE_NAME": centros_table.table_name,
                 "SITE_BUCKET_NAME": site_bucket.bucket_name,
                 "GOOGLE_MAPS_API_KEY_PARAM_NAME": GOOGLE_MAPS_API_KEY_PARAM_NAME,
-                "DAILY_LIMIT": "500",
+                "DAILY_LIMIT": "5000",
+                "USER_DAILY_LIMIT": "1500",
             },
         )
         centros_table.grant_read_write_data(centros_import_fn)
@@ -98,6 +99,12 @@ class VacantesWebStack(cdk.Stack):
         centros_import_fn.add_to_role_policy(iam.PolicyStatement(
             actions=["ssm:GetParameter"],
             resources=[f"arn:aws:ssm:{self.region}:{self.account}:parameter{GOOGLE_MAPS_API_KEY_PARAM_NAME}"],
+        ))
+        # grant_read_write_data no incluye TransactWriteItems (usado por usage_limiter
+        # para consumir el tope global y el de usuario de forma atómica).
+        centros_import_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:TransactWriteItems"],
+            resources=[centros_table.table_arn],
         ))
 
         centros_import_bucket.add_event_notification(
@@ -118,13 +125,18 @@ class VacantesWebStack(cdk.Stack):
             environment={
                 "TABLE_NAME": centros_table.table_name,
                 "GOOGLE_MAPS_API_KEY_PARAM_NAME": GOOGLE_MAPS_API_KEY_PARAM_NAME,
-                "DAILY_LIMIT": "500",
+                "DAILY_LIMIT": "5000",
+                "USER_DAILY_LIMIT": "1500",
             },
         )
         centros_table.grant_read_write_data(geocode_fn)
         geocode_fn.add_to_role_policy(iam.PolicyStatement(
             actions=["ssm:GetParameter"],
             resources=[f"arn:aws:ssm:{self.region}:{self.account}:parameter{GOOGLE_MAPS_API_KEY_PARAM_NAME}"],
+        ))
+        geocode_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:TransactWriteItems"],
+            resources=[centros_table.table_arn],
         ))
 
         # ── Lambda — proxy distance matrix (POST /api/distance) ───────────────────
@@ -139,13 +151,18 @@ class VacantesWebStack(cdk.Stack):
             environment={
                 "TABLE_NAME": centros_table.table_name,
                 "GOOGLE_MAPS_API_KEY_PARAM_NAME": GOOGLE_MAPS_API_KEY_PARAM_NAME,
-                "DAILY_LIMIT": "500",
+                "DAILY_LIMIT": "5000",
+                "USER_DAILY_LIMIT": "1500",
             },
         )
         centros_table.grant_read_write_data(distance_fn)
         distance_fn.add_to_role_policy(iam.PolicyStatement(
             actions=["ssm:GetParameter"],
             resources=[f"arn:aws:ssm:{self.region}:{self.account}:parameter{GOOGLE_MAPS_API_KEY_PARAM_NAME}"],
+        ))
+        distance_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:TransactWriteItems"],
+            resources=[centros_table.table_arn],
         ))
 
         # ── Cognito — auto-registro de profesores, vía Hosted UI ──────────────────

@@ -26,10 +26,10 @@ def lambda_handler(event, context):
     if not address:
         return _response(400, {"error": "Falta 'address'."})
 
-    if not usage_limiter.try_consume("geocode"):
+    sub, email = usage_limiter.get_user_claims(event)
+    if not usage_limiter.try_consume("geocode", 1, sub):
         return _response(429, {"error": "Límite diario de geocodificación alcanzado. Inténtalo más tarde."})
 
-    sub, email = usage_limiter.get_user_claims(event)
     usage_limiter.record_user_usage("geocode", 1, sub, email)
 
     api_key = google_client.get_api_key()

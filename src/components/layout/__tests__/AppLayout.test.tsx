@@ -25,6 +25,9 @@ function makeVacante(id: string, nombreCentro: string): Vacante {
 
 beforeEach(() => {
   localStorage.clear();
+  // El modal de bienvenida no es lo que prueba este archivo — se marca como ya
+  // visto para que no interfiera (p.ej. duplicando role="dialog") con el resto.
+  localStorage.setItem('vacantes-web:onboarding-dismissed', 'true');
   useVacantesStore.getState().reset();
 });
 

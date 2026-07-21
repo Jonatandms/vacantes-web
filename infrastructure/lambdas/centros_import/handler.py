@@ -83,7 +83,7 @@ def _upsert_centro(row: dict, codigo_centro: str, api_key: str, stats: dict) -> 
         stats["emaps"] += 1
         lat, lng = coords
     else:
-        if not usage_limiter.try_consume("geocode-import"):
+        if not usage_limiter.try_consume("geocode-import", 1):
             log.warning("Tope diario de geocoding alcanzado, se omite %s por hoy", codigo_centro)
             stats["fallidos"] += 1
             return

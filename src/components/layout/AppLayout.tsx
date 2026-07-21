@@ -4,6 +4,7 @@ import { VacantesTable } from '../table/VacantesTable';
 import { SelectedList } from '../selection/SelectedList';
 import { VerificationButton } from '../verification/VerificationButton';
 import { ExportPdfButton } from '../export/ExportPdfButton';
+import { OnboardingModal } from '../onboarding/OnboardingModal';
 import { useVacantesStore } from '../../store/useVacantesStore';
 import { logout } from '../../lib/auth/cognitoAuth';
 import styles from './AppLayout.module.css';
@@ -16,6 +17,7 @@ export function AppLayout() {
 
   return (
     <div>
+      <OnboardingModal />
       <header className={styles.header}>
         <div className={styles.headerTop}>
           <div>
