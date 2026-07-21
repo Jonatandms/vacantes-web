@@ -77,3 +77,29 @@ describe('VacantesTable — paginación con muchas vacantes', () => {
     expect(screen.getByText(/página 1 de/)).toBeInTheDocument();
   });
 });
+
+describe('VacantesTable — redimensionar columnas', () => {
+  it('arrastrar el separador de una columna cambia su ancho', () => {
+    useVacantesStore.getState().loadVacantes([makeVacante(1), makeVacante(2)], 'test.pdf');
+    render(<VacantesTable />);
+
+    const centroHeader = screen.getByText('Centro').closest('th')!;
+    const initialWidth = centroHeader.style.width;
+    const resizer = centroHeader.querySelector('[class*="resizer"]') as HTMLElement;
+    expect(resizer).toBeTruthy();
+
+    fireEvent.mouseDown(resizer, { clientX: 0 });
+    fireEvent.mouseMove(document, { clientX: 120 });
+    fireEvent.mouseUp(document, { clientX: 120 });
+
+    expect(centroHeader.style.width).not.toBe(initialWidth);
+  });
+
+  it('las columnas de acción ("Ver ruta"/"Elegir") no tienen separador de resize', () => {
+    useVacantesStore.getState().loadVacantes([makeVacante(1)], 'test.pdf');
+    render(<VacantesTable />);
+
+    const accionHeader = screen.getAllByRole('columnheader').at(-1)!;
+    expect(accionHeader.querySelector('[class*="resizer"]')).toBeNull();
+  });
+});

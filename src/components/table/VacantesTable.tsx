@@ -70,6 +70,8 @@ export function VacantesTable() {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    columnResizeMode: 'onChange',
+    enableColumnResizing: true,
   });
 
   const pageCount = table.getPageCount();
@@ -85,7 +87,7 @@ export function VacantesTable() {
         causas={causas}
       />
       <div className={styles.wrapper}>
-        <table className={styles.table}>
+        <table className={styles.table} style={{ width: table.getTotalSize() }}>
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -94,10 +96,18 @@ export function VacantesTable() {
                     key={header.id}
                     onClick={header.column.getToggleSortingHandler()}
                     className={header.column.id === 'accion' ? styles.sticky : undefined}
-                    style={{ cursor: header.column.getCanSort() ? 'pointer' : undefined }}
+                    style={{ cursor: header.column.getCanSort() ? 'pointer' : undefined, width: header.getSize() }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                     {{ asc: ' ▲', desc: ' ▼' }[header.column.getIsSorted() as string] ?? ''}
+                    {header.column.getCanResize() && (
+                      <div
+                        className={`${styles.resizer} ${header.column.getIsResizing() ? styles.resizerActive : ''}`}
+                        onMouseDown={header.getResizeHandler()}
+                        onTouchStart={header.getResizeHandler()}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    )}
                   </th>
                 ))}
               </tr>
@@ -107,7 +117,11 @@ export function VacantesTable() {
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={cell.column.id === 'accion' ? styles.sticky : undefined}>
+                  <td
+                    key={cell.id}
+                    className={cell.column.id === 'accion' ? styles.sticky : undefined}
+                    style={{ width: cell.column.getSize() }}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

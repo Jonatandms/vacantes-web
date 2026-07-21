@@ -17,11 +17,13 @@ export function buildColumns(
         return km === null ? '—' : `${km.toFixed(1)} km`;
       },
       sortUndefined: 'last',
+      size: 70,
+      minSize: 60,
     },
-    { id: 'codigoVacante', header: 'Vacante', accessorKey: 'codigoVacante' },
-    { id: 'nombreCentro', header: 'Centro', accessorKey: 'nombreCentro' },
-    { id: 'municipio', header: 'Municipio', accessorKey: 'municipio' },
-    { id: 'provincia', header: 'Provincia', accessorKey: 'provincia' },
+    { id: 'codigoVacante', header: 'Vacante', accessorKey: 'codigoVacante', size: 90, minSize: 70 },
+    { id: 'nombreCentro', header: 'Centro', accessorKey: 'nombreCentro', size: 220, minSize: 100 },
+    { id: 'municipio', header: 'Municipio', accessorKey: 'municipio', size: 150, minSize: 90 },
+    { id: 'provincia', header: 'Provincia', accessorKey: 'provincia', size: 110, minSize: 80 },
     {
       id: 'especialidad',
       header: 'Especialidad',
@@ -34,15 +36,30 @@ export function buildColumns(
           </span>
         );
       },
+      size: 260,
+      minSize: 100,
     },
-    { id: 'jornada', header: 'Jornada', accessorKey: 'jornada' },
-    { id: 'duracion', header: 'Duración', accessorKey: 'duracion' },
-    { id: 'causa', header: 'Causa', accessorKey: 'causa' },
+    { id: 'jornada', header: 'Jornada', accessorKey: 'jornada', size: 100, minSize: 80 },
+    { id: 'duracion', header: 'Duración', accessorKey: 'duracion', size: 130, minSize: 80 },
+    {
+      id: 'causa',
+      header: 'Causa',
+      accessorKey: 'causa',
+      cell: ({ getValue }) => (
+        <span className={styles.truncate} title={getValue<string>()}>
+          {getValue<string>()}
+        </span>
+      ),
+      size: 220,
+      minSize: 100,
+    },
     {
       id: 'perfilada',
       header: 'Perfilada',
       accessorKey: 'perfilada',
       cell: ({ getValue }) => (getValue<boolean>() ? <span className={styles.badge}>Perfilada</span> : ''),
+      size: 100,
+      minSize: 80,
     },
     {
       id: 'informacionAdicional',
@@ -51,8 +68,14 @@ export function buildColumns(
       cell: ({ getValue }) => {
         const text = getValue<string | undefined>();
         if (!text) return '';
-        return <span title={text}>{text.length > 40 ? `${text.slice(0, 40)}…` : text}</span>;
+        return (
+          <span className={styles.truncate} title={text}>
+            {text}
+          </span>
+        );
       },
+      size: 220,
+      minSize: 100,
     },
     {
       id: 'ruta',
@@ -73,6 +96,8 @@ export function buildColumns(
         );
       },
       enableSorting: false,
+      enableResizing: false,
+      size: 90,
     },
     {
       id: 'accion',
@@ -83,6 +108,8 @@ export function buildColumns(
         </button>
       ),
       enableSorting: false,
+      enableResizing: false,
+      size: 90,
     },
   ];
 }

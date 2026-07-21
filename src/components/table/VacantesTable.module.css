@@ -10,9 +10,13 @@
 }
 
 .table {
-  width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
+  /* Los anchos de columna son explícitos (ver style={width} en VacantesTable.tsx,
+     poblado desde columns.tsx) para que el resize funcione de forma predecible;
+     sin table-layout: fixed el navegador ignora esos anchos y recalcula según
+     contenido. */
+  table-layout: fixed;
 }
 
 .table th,
@@ -21,6 +25,7 @@
   text-align: left;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
+  overflow: hidden;
 }
 
 .table th {
@@ -32,6 +37,25 @@
 
 .table tbody tr:hover {
   background: #f8fafc;
+}
+
+/* Handle de resize: franja fina en el borde derecho de cada cabecera (excepto
+   "Ver ruta"/"Elegir", ver enableResizing: false en columns.tsx). */
+.resizer {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 6px;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  background: transparent;
+}
+
+.resizer:hover,
+.resizerActive {
+  background: rgba(37, 99, 235, 0.5);
 }
 
 /* Columna "Elegir" fija a la derecha: es la acción principal, no debería hacer
@@ -129,13 +153,15 @@
   text-decoration: underline;
 }
 
+/* Ancho real = ancho de la columna (redimensionable, ver .resizer): con
+   table-layout: fixed la celda ya no crece con el contenido, así que este
+   span solo necesita ocupar el 100% y recortar con elipsis. */
 .truncate {
-  display: inline-block;
-  max-width: 220px;
+  display: block;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
 }
 
 .badge {
