@@ -1,5 +1,10 @@
 .wrapper {
-  overflow-x: auto;
+  overflow: auto;
+  /* Sin tope de altura el scroll horizontal queda anclado al final de TODAS las
+     filas, fuera de la pantalla si hay muchas. Con la altura acotada, el scroll
+     (vertical Y horizontal) queda siempre dentro del viewport, y la cabecera
+     "sticky" (ver .table th) se queda fija arriba de ESTE contenedor. */
+  max-height: 65vh;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
