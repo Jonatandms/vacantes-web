@@ -31,6 +31,24 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
+.checkboxFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: white;
+  color: #1e293b;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.checkboxFilter:hover {
+  border-color: #94a3b8;
+}
+
 .clearAllButton {
   padding: 0.45rem 0.75rem;
   border: 1px solid #cbd5e1;

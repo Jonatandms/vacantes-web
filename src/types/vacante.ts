@@ -16,6 +16,8 @@ export interface Vacante {
   duracion: string;
   /** "Obligatoria" o "Voluntaria". Solo presente en la oferta general/ordinaria, no en el documento "singular". */
   obligacion?: string;
+  /** Implica desplazarse entre varios centros. Solo presente en la oferta de Primaria/Maestros. */
+  itinerante?: boolean;
   horasLectivas?: string;
   fechaFinalEstimada?: string;
   perfilada: boolean;

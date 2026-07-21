@@ -17,7 +17,7 @@ function cellToString(value: unknown): string {
   return String(value).trim();
 }
 
-function isPerfilada(value: string): boolean {
+function isAffirmative(value: string): boolean {
   const v = value.trim().toLowerCase();
   return v === 'si' || v === 'sí' || v === 'true' || v === '1' || v === 'x';
 }
@@ -77,9 +77,10 @@ export function parseVacantesFromExcel(data: ArrayBuffer): ParseExcelResult {
       jornada: values.jornada ?? '',
       duracion: values.duracion ?? '',
       obligacion: values.obligacion || undefined,
+      itinerante: values.itinerante ? isAffirmative(values.itinerante) : undefined,
       horasLectivas: values.horasLectivas || undefined,
       fechaFinalEstimada: values.fechaFinalEstimada || undefined,
-      perfilada: isPerfilada(values.perfilada ?? ''),
+      perfilada: isAffirmative(values.perfilada ?? ''),
       perfilesTexto: values.perfilesTexto || undefined,
       informacionAdicional: values.informacionAdicional || undefined,
     };

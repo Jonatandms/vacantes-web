@@ -24,7 +24,12 @@ const CENTRO_LINE_RE = /^\((\d{7,8})\)\s+(.+)$/;
 // siempre el ÚLTIMO paréntesis de la línea, no el primero.
 const MUNICIPIO_LINE_RE = /^(.+)\s*\((.+?)\)\s*$/;
 const CUERPO_LINE_RE = /^(\d{3,4})\s*-\s*(.+)$/;
-const ESPECIALIDAD_LINE_RE = /^(\d{3})\s*-\s*(.+)$/;
+// En Secundaria el código de especialidad es numérico (p. ej. "001 - FILOSOFIA"),
+// pero en Primaria/Maestros es alfabético, de 2-3 letras + un dígito opcional
+// (p. ej. "AL - AUDICIÓN Y LENGUAJE", "EF1 - EDUCACION FISICA: BILINGÜE FRANCÉS",
+// "PRI - EDUCACIÓN PRIMARIA"). Sin esto, el documento de Primaria fallaba al
+// 100% ("No se ha podido leer la especialidad del bloque" en todas las vacantes).
+const ESPECIALIDAD_LINE_RE = /^(\d{3}|[A-Z]{2,3}\d?)\s*-\s*(.+)$/;
 const PERCENT_ONLY_RE = /^\(\d+(?:[.,]\d+)?%\)$/;
 // Las 3 únicas provincias de Aragón: usadas para distinguir la línea real de
 // "Municipio (Provincia)" de un nombre de centro que también termina en un
@@ -162,6 +167,7 @@ function parseBlock(lines: string[], blockIndex: number): { vacante: Vacante | n
     jornada: zona.Jornada ?? '',
     duracion: zona['Duración'] ?? '',
     obligacion: zona['Obligación'] || undefined,
+    itinerante: zona.Itinerante ? zona.Itinerante.trim().toLowerCase() === 'si' : undefined,
     horasLectivas: zona['Horas Lectivas'] || undefined,
     fechaFinalEstimada: zona['Fecha Final Estimada'] || undefined,
     perfilada: (zona.Perfilada ?? '').trim().toLowerCase() === 'si',

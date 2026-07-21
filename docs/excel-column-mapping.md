@@ -25,6 +25,7 @@ así que "Código Vacante", "codigo vacante" o "CÓDIGO VACANTE" son equivalente
 | `jornada` | Jornada |
 | `duracion` | Duración |
 | `obligacion` | Obligación, Obligatoriedad (valores: "Obligatoria" / "Voluntaria") |
+| `itinerante` | Itinerante (valores reconocidos como "sí": Si, Sí, True, 1, X) |
 | `horasLectivas` | Horas Lectivas |
 | `fechaFinalEstimada` | Fecha Final Estimada, Fecha Final |
 | `perfilada` | Perfilada (valores reconocidos como "sí": Si, Sí, True, 1, X) |

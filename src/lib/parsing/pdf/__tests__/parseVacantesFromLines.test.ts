@@ -260,3 +260,144 @@ describe('parseVacantesFromLines — casos reales del documento de oferta genera
     expect(byId(vacantes, '13617').obligacion).toBeUndefined();
   });
 });
+
+describe('parseVacantesFromLines — casos reales de la oferta a Maestros de Primaria ("VACANTES-OFERTADAS PRIMARIA.pdf")', () => {
+  it('código de especialidad alfabético (AL, EF1, PRI…), no numérico como en Secundaria', () => {
+    const lines = [
+      '481',
+      '(22000071) CEIP ASUNCIÓN PAÑART MONTANER',
+      'AINSA (HUESCA)',
+      '0597 - MAESTROS',
+      'AL - AUDICIÓN Y LENGUAJE',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'Comisión Servicio docente (reserva titular)',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+      'Si',
+      '- Itinerante -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].especialidadCodigo).toBe('AL');
+    expect(vacantes[0].especialidadNombre).toBe('AUDICIÓN Y LENGUAJE');
+    expect(vacantes[0].causa).toBe('Comisión Servicio docente (reserva titular)');
+  });
+
+  it('especialidad con letras y un dígito (EF1 - Educacion Fisica: Bilingüe Francés)', () => {
+    const lines = [
+      '5094',
+      '(50006074) CEIP MARCOS FRECHÍN',
+      'ZARAGOZA (ZARAGOZA)',
+      '0597 - MAESTROS',
+      'EF1 - EDUCACION FISICA: BILINGÜE FRANCÉS',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'De Cupo Sin titular',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+      '- Perfilada -',
+      'Si',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].especialidadCodigo).toBe('EF1');
+    expect(vacantes[0].especialidadNombre).toBe('EDUCACION FISICA: BILINGÜE FRANCÉS');
+  });
+
+  it('campo Itinerante ("Si" cuando el puesto implica desplazarse entre centros)', () => {
+    const lines = [
+      '481',
+      '(22000071) CEIP ASUNCIÓN PAÑART MONTANER',
+      'AINSA (HUESCA)',
+      '0597 - MAESTROS',
+      'AL - AUDICIÓN Y LENGUAJE',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'Comisión Servicio docente (reserva titular)',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+      'Si',
+      '- Itinerante -',
+    ];
+    const { vacantes } = parseVacantesFromLines(lines);
+    expect(vacantes[0].itinerante).toBe(true);
+  });
+
+  it('sin campo Itinerante: queda undefined, no false — no confundir "no itinerante" con "no consta"', () => {
+    const { vacantes } = parseVacantesFromLines(documentoCompletoLines);
+    expect(byId(vacantes, '13617').itinerante).toBeUndefined();
+  });
+
+  it('Perfiles es el nombre del perfil y va justo DESPUÉS de su etiqueta (forward, no backward): antes se perdía entero cuando no había un "Requisitos Vacante Perfilada" propio', () => {
+    const lines = [
+      '1127',
+      '(44010100) CEIP JUAN SOBRARIAS',
+      'ALCAÑIZ (TERUEL)',
+      '0597 - MAESTROS',
+      'AL - AUDICIÓN Y LENGUAJE',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'Comisión Servicio docente (reserva titular)',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+      '- Perfilada -',
+      'Si',
+      '- Perfiles -',
+      'Audición y lenguaje en aula TEA',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].perfilada).toBe(true);
+    expect(vacantes[0].perfilesTexto).toBe('Audición y lenguaje en aula TEA');
+  });
+
+  it('Perfiles + Requisitos Vacante Perfilada propios, ambos presentes', () => {
+    const lines = [
+      '677',
+      '(22005731) CRA ALTO GÁLLEGO',
+      'BIESCAS (HUESCA)',
+      '0597 - MAESTROS',
+      'AL - AUDICIÓN Y LENGUAJE',
+      '- Vacante -',
+      '- Centro -',
+      '- Cuerpo/Especialidad -',
+      'Comisión Servicio docente (reserva titular)',
+      '- Jornada -',
+      'Completa',
+      '- Duración -',
+      'Curso Completo',
+      '- Causa -',
+      'Si',
+      '- Itinerante -',
+      '- Perfilada -',
+      'Si',
+      '- Perfiles -',
+      'Pedagogía terapeútica',
+      'Se requiere habilitación o titulación habilitante en Pedagogía Terapeútica.',
+      '- Requisitos Vacante Perfilada -',
+    ];
+    const { vacantes, errors } = parseVacantesFromLines(lines);
+    expect(errors).toEqual([]);
+    expect(vacantes[0].itinerante).toBe(true);
+    expect(vacantes[0].perfilesTexto).toBe(
+      'Pedagogía terapeútica\nSe requiere habilitación o titulación habilitante en Pedagogía Terapeútica.',
+    );
+  });
+});

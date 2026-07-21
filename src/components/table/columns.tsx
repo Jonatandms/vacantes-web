@@ -57,6 +57,16 @@ export function buildColumns(
       minSize: 80,
     },
     {
+      id: 'itinerante',
+      header: 'Itinerante',
+      // Solo presente en la oferta a Maestros de Primaria: implica desplazarse
+      // entre varios centros. Ausente (no "No") en el resto de documentos.
+      accessorFn: (v) => (v.itinerante ? 'Si' : ''),
+      cell: ({ getValue }) => (getValue<string>() ? <span className={styles.badge}>Itinerante</span> : '—'),
+      size: 100,
+      minSize: 80,
+    },
+    {
       id: 'causa',
       header: 'Causa',
       accessorKey: 'causa',
@@ -75,6 +85,25 @@ export function buildColumns(
       cell: ({ getValue }) => (getValue<boolean>() ? <span className={styles.badge}>Perfilada</span> : ''),
       size: 100,
       minSize: 80,
+    },
+    {
+      id: 'perfilesTexto',
+      header: 'Perfil / Requisitos',
+      // El nombre del perfil (p. ej. "Pedagogía terapeútica") y sus requisitos
+      // ("Se requiere habilitación...") — antes solo se sabía SI una vacante
+      // estaba perfilada (columna "Perfilada"), no en QUÉ ni con qué requisito.
+      accessorFn: (v) => v.perfilesTexto ?? '',
+      cell: ({ getValue }) => {
+        const text = getValue<string>();
+        if (!text) return '';
+        return (
+          <span className={styles.truncate} title={text}>
+            {text.replace(/\n/g, ' — ')}
+          </span>
+        );
+      },
+      size: 220,
+      minSize: 100,
     },
     {
       id: 'informacionAdicional',

@@ -102,22 +102,31 @@ navegador → CloudFront (vacantes.jdmdeveloper.dev)
 dinámico del parser correspondiente (pdfjs-dist y xlsx son pesados, no deben ir en
 el bundle inicial):
 
-- **PDF**: el Gobierno de Aragón usa al menos 3 variantes de este documento —
-  "vacantes singulares" (acto de elección semanal), "oferta general/ordinaria a
-  funcionarios" y "oferta ordinaria a interinos, inicio de curso" — cada una con
-  su propia cabecera de página (filtrada como ruido en
-  `extractPdfLines.ts`, `STATIC_NOISE_LINES`) y algunas con campos que las otras
-  no traen (p. ej. `obligacion` — "Obligatoria"/"Voluntaria" — solo aparece en las
-  variantes de oferta general/ordinaria, nunca en la singular). Parseado por
-  `extractPdfLines` y `parseVacantesFromLines` (`src/lib/parsing/pdf/`), verificado
-  contra documentos reales de las 3 variantes: casos límite incluyen especialidad/nombre
-  de centro/nombre de cuerpo envueltos en varias líneas, códigos de vacante de
-  1 a 6 dígitos (los códigos cortos, de 1-3 dígitos, solo aparecen en las
-  variantes de oferta general), municipios con artículo entre paréntesis
-  (`ALMUNIA DE DOÑA GODINA (LA)`) y nombres de centro que también terminan en
-  paréntesis sin ser la provincia (`... (ETESDA)` — se distingue comprobando que
-  el paréntesis final sea una de las 3 provincias de Aragón, ver
-  `PROVINCIAS_ARAGON` en `parseVacantesFromLines.ts`).
+- **PDF**: el Gobierno de Aragón usa al menos 4 variantes de este documento —
+  "vacantes singulares" (acto de elección semanal, Secundaria), "oferta
+  general/ordinaria a funcionarios" (Secundaria), "oferta ordinaria a interinos,
+  inicio de curso" (Secundaria) y "oferta a funcionarios del cuerpo de Maestros"
+  (Primaria) — cada una con su propia cabecera de página (filtrada como ruido en
+  `extractPdfLines.ts`, `STATIC_NOISE_LINES`; el prefijo del badge de cabecera
+  también cambia, "SEC - AAAA - N" en Secundaria vs "PRI - AAAA - N" en Primaria)
+  y algunas con campos que las otras no traen: `obligacion`
+  ("Obligatoria"/"Voluntaria") solo en las variantes de oferta general/ordinaria;
+  `itinerante` (implica desplazarse entre varios centros) solo en la de Primaria.
+  Parseado por `extractPdfLines` y `parseVacantesFromLines` (`src/lib/parsing/pdf/`),
+  verificado contra documentos reales de las 4 variantes: casos límite incluyen
+  especialidad/nombre de centro/nombre de cuerpo envueltos en varias líneas,
+  códigos de vacante de 1 a 6 dígitos (los cortos, de 1-3 dígitos, solo aparecen
+  en las variantes de oferta general), códigos de especialidad alfabéticos en
+  Primaria (`AL`, `EF1`, `PRI`) frente a numéricos en Secundaria (`001`),
+  municipios con artículo entre paréntesis (`ALMUNIA DE DOÑA GODINA (LA)`),
+  nombres de centro que también terminan en paréntesis sin ser la provincia
+  (`... (ETESDA)` — se distingue comprobando que el paréntesis final sea una de
+  las 3 provincias de Aragón, ver `PROVINCIAS_ARAGON` en
+  `parseVacantesFromLines.ts`), y el nombre del perfil (etiqueta "Perfiles") que
+  va DESPUÉS de su etiqueta, no antes — al revés que Causa/Información
+  Adicional/Requisitos Vacante Perfilada — porque si no se pierde entero cuando
+  el bloque no tiene un "Requisitos Vacante Perfilada" propio que lo reclame
+  (ver el razonamiento forward/backward en `labels.ts`).
 - **Excel (.xlsx)**: columnas equivalentes a los campos del PDF —
   [`docs/excel-column-mapping.md`](docs/excel-column-mapping.md) documenta el
   mapeo exacto de cabeceras reconocidas (`excelColumnMap.ts`) y cómo ajustarlo si

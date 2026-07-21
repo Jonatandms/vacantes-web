@@ -7,6 +7,7 @@ export interface FilterValues {
   jornada: string[];
   causa: string[];
   obligacion: string[];
+  soloItinerantes: boolean;
   search: string;
 }
 
@@ -18,9 +19,19 @@ interface Props {
   jornadas: string[];
   causas: string[];
   obligaciones: string[];
+  hayItinerantes: boolean;
 }
 
-export function VacantesTableFilters({ values, onChange, provincias, especialidades, jornadas, causas, obligaciones }: Props) {
+export function VacantesTableFilters({
+  values,
+  onChange,
+  provincias,
+  especialidades,
+  jornadas,
+  causas,
+  obligaciones,
+  hayItinerantes,
+}: Props) {
   const set = <K extends keyof FilterValues>(key: K, value: FilterValues[K]) => onChange({ ...values, [key]: value });
 
   const activeCount =
@@ -29,10 +40,19 @@ export function VacantesTableFilters({ values, onChange, provincias, especialida
     values.jornada.length +
     values.causa.length +
     values.obligacion.length +
+    (values.soloItinerantes ? 1 : 0) +
     (values.search.trim() ? 1 : 0);
 
   const clearAll = () =>
-    onChange({ provincia: [], especialidad: [], jornada: [], causa: [], obligacion: [], search: '' });
+    onChange({
+      provincia: [],
+      especialidad: [],
+      jornada: [],
+      causa: [],
+      obligacion: [],
+      soloItinerantes: false,
+      search: '',
+    });
 
   return (
     <div className={styles.filters}>
@@ -78,6 +98,16 @@ export function VacantesTableFilters({ values, onChange, provincias, especialida
           selected={values.obligacion}
           onChange={(v) => set('obligacion', v)}
         />
+      )}
+      {hayItinerantes && (
+        <label className={styles.checkboxFilter}>
+          <input
+            type="checkbox"
+            checked={values.soloItinerantes}
+            onChange={(e) => set('soloItinerantes', e.target.checked)}
+          />
+          Solo itinerantes
+        </label>
       )}
       {activeCount > 0 && (
         <button type="button" className={styles.clearAllButton} onClick={clearAll}>

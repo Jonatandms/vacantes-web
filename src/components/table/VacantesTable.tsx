@@ -15,7 +15,15 @@ import { VacantesTableFilters, type FilterValues } from './VacantesTableFilters'
 import { normalizeText } from '../../lib/normalizeText';
 import styles from './VacantesTable.module.css';
 
-const EMPTY_FILTERS: FilterValues = { provincia: [], especialidad: [], jornada: [], causa: [], obligacion: [], search: '' };
+const EMPTY_FILTERS: FilterValues = {
+  provincia: [],
+  especialidad: [],
+  jornada: [],
+  causa: [],
+  obligacion: [],
+  soloItinerantes: false,
+  search: '',
+};
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 250];
 
 export function VacantesTable() {
@@ -38,6 +46,7 @@ export function VacantesTable() {
     () => [...new Set(vacantes.map((v) => v.obligacion).filter((o): o is string => Boolean(o)))].sort(),
     [vacantes],
   );
+  const hayItinerantes = useMemo(() => vacantes.some((v) => v.itinerante), [vacantes]);
 
   const filtered = useMemo(() => {
     const search = normalizeText(filters.search);
@@ -48,6 +57,7 @@ export function VacantesTable() {
       if (filters.jornada.length > 0 && !filters.jornada.includes(v.jornada)) return false;
       if (filters.causa.length > 0 && !filters.causa.includes(v.causa)) return false;
       if (filters.obligacion.length > 0 && (!v.obligacion || !filters.obligacion.includes(v.obligacion))) return false;
+      if (filters.soloItinerantes && !v.itinerante) return false;
       if (search) {
         const haystack = normalizeText(`${v.nombreCentro} ${v.municipio}`);
         if (!haystack.includes(search)) return false;
@@ -92,6 +102,7 @@ export function VacantesTable() {
         jornadas={jornadas}
         causas={causas}
         obligaciones={obligaciones}
+        hayItinerantes={hayItinerantes}
       />
       <div className={styles.wrapper}>
         <table className={styles.table} style={{ width: table.getTotalSize() }}>
