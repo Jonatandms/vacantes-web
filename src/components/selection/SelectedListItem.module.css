@@ -1,0 +1,60 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.dragHandle {
+  cursor: grab;
+  border: none;
+  background: transparent;
+  font-size: 1.1rem;
+  color: #94a3b8;
+  padding: 0.2rem 0.4rem;
+  touch-action: none;
+}
+
+.positionInput {
+  width: 3.2rem;
+  padding: 0.3rem;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.info {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.routeLink {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.routeLink:hover {
+  text-decoration: underline;
+}
+
+.removeButton {
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid #ef4444;
+  background: white;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.removeButton:hover {
+  background: #fef2f2;
+}
