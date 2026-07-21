@@ -40,7 +40,28 @@ export function buildColumns(
       minSize: 100,
     },
     { id: 'jornada', header: 'Jornada', accessorKey: 'jornada', size: 100, minSize: 80 },
+    {
+      id: 'horasLectivas',
+      header: 'Horas Lectivas',
+      // El detalle de una jornada "Parcial" (p. ej. "12:00 horas (66.67%)") se
+      // parseaba correctamente pero no se mostraba en ningún sitio — solo se veía
+      // "Parcial" sin saber cuántas horas ni qué porcentaje de la jornada completa.
+      accessorFn: (v) => v.horasLectivas ?? '',
+      cell: ({ getValue }) => getValue<string>() || '—',
+      size: 140,
+      minSize: 90,
+    },
     { id: 'duracion', header: 'Duración', accessorKey: 'duracion', size: 130, minSize: 80 },
+    {
+      id: 'fechaFinalEstimada',
+      header: 'Fecha Final Estimada',
+      // Relevante sobre todo cuando Duración = "Sustitución": hasta cuándo se
+      // estima que dure. Igual que Horas Lectivas, se guardaba pero no se veía.
+      accessorFn: (v) => v.fechaFinalEstimada ?? '',
+      cell: ({ getValue }) => getValue<string>() || '—',
+      size: 130,
+      minSize: 90,
+    },
     {
       id: 'obligacion',
       header: 'Obligación',
