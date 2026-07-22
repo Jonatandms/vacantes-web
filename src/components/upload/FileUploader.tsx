@@ -48,12 +48,12 @@ export function FileUploader() {
         role="button"
         tabIndex={0}
       >
-        <p>{isLoading ? 'Procesando fichero…' : 'Arrastra aquí el PDF o Excel de vacantes, o haz clic para elegirlo'}</p>
-        <p className={styles.hint}>Formatos admitidos: .pdf, .xlsx</p>
+        <p>{isLoading ? 'Procesando fichero…' : 'Arrastra aquí el PDF de vacantes, o haz clic para elegirlo'}</p>
+        <p className={styles.hint}>Formato admitido: .pdf</p>
         <input
           ref={inputRef}
           type="file"
-          accept=".pdf,.xlsx,.xls"
+          accept=".pdf"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void handleFile(file);

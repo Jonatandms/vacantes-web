@@ -22,9 +22,16 @@ def lambda_handler(event, context):
     except json.JSONDecodeError:
         return _response(400, {"error": "JSON inválido."})
 
-    address = (payload.get("address") or "").strip()
-    if not address:
+    # Sin este chequeo, un body como `[]`, `"x"` o `5` (JSON válido pero no un
+    # objeto) rompía en payload.get(...)/.strip() con una excepción sin capturar
+    # → 500 crudo en vez de un 400 limpio.
+    if not isinstance(payload, dict):
+        return _response(400, {"error": "El body debe ser un objeto JSON."})
+
+    address = payload.get("address")
+    if not isinstance(address, str) or not address.strip():
         return _response(400, {"error": "Falta 'address'."})
+    address = address.strip()
 
     sub, email = usage_limiter.get_user_claims(event)
     if not usage_limiter.try_consume("geocode", 1, sub):

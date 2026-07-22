@@ -213,9 +213,12 @@ class VacantesWebStack(cdk.Stack):
                 "NOTIFY_EMAIL": NOTIFY_EMAIL,
             },
         )
+        # Restringido a la identidad verificada concreta (no resources=["*"]):
+        # con "*" este Lambda podría enviar en nombre de CUALQUIER identidad SES
+        # verificada en la cuenta (incluida jdmdeveloper-portfolio), no solo la suya.
         registration_notifier_fn.add_to_role_policy(iam.PolicyStatement(
             actions=["ses:SendEmail", "ses:SendRawEmail"],
-            resources=["*"],
+            resources=[f"arn:aws:ses:{self.region}:{self.account}:identity/jdmdeveloper.dev"],
         ))
         user_pool.add_trigger(cognito.UserPoolOperation.POST_CONFIRMATION, registration_notifier_fn)
 
@@ -275,6 +278,55 @@ class VacantesWebStack(cdk.Stack):
             authorizer=api_authorizer,
         )
 
+        # ── CloudFront — cabeceras de seguridad ───────────────────────────────────
+        # Los tokens de Cognito viven en localStorage (arquitectura SPA sin backend,
+        # ver src/lib/auth/cognitoAuth.ts) — sin backend no hay forma de usar
+        # cookies httpOnly, así que la mitigación real de un XSS es que no llegue a
+        # ejecutarse ningún script no autorizado en primer lugar. De ahí la CSP con
+        # script-src 'self' (sin unsafe-inline/unsafe-eval): verificado que ni el
+        # código propio ni las dependencias empaquetadas (xlsx, pdfjs-dist, jspdf,
+        # html2canvas) usan eval/new Function en el build de producción.
+        # connect-src necesita el dominio de Cognito para el POST a /oauth2/token
+        # (intercambio de code por tokens, ver exchangeCodeForTokens en cognitoAuth.ts).
+        security_headers_policy = cloudfront.ResponseHeadersPolicy(self, "SecurityHeadersPolicy",
+            response_headers_policy_name="vacantes-web-security-headers",
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    content_security_policy=(
+                        "default-src 'self'; "
+                        "script-src 'self'; "
+                        "style-src 'self' 'unsafe-inline'; "
+                        "img-src 'self' data:; "
+                        "font-src 'self' data:; "
+                        f"connect-src 'self' {user_pool_domain.base_url()}; "
+                        "worker-src 'self' blob:; "
+                        "object-src 'none'; "
+                        "base-uri 'self'; "
+                        "form-action 'self'; "
+                        "frame-ancestors 'none'"
+                    ),
+                    override=True,
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True,
+                ),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    override=True,
+                ),
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=cdk.Duration.days(365),
+                    include_subdomains=True,
+                    preload=True,
+                    override=True,
+                ),
+                xss_protection=cloudfront.ResponseHeadersXSSProtection(
+                    protection=True, mode_block=True, override=True,
+                ),
+            ),
+        )
+
         # ── CloudFront — sitio principal (S3 por defecto, /api/* a API Gateway) ──
         site_cdn = cloudfront.Distribution(self, "SiteCDN",
             default_behavior=cloudfront.BehaviorOptions(
@@ -284,6 +336,7 @@ class VacantesWebStack(cdk.Stack):
                 ),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                response_headers_policy=security_headers_policy,
             ),
             additional_behaviors={
                 "/api/*": cloudfront.BehaviorOptions(
@@ -292,6 +345,7 @@ class VacantesWebStack(cdk.Stack):
                     cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
                     allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
                     origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                    response_headers_policy=security_headers_policy,
                 ),
             },
             default_root_object="index.html",

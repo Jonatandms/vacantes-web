@@ -26,7 +26,7 @@ export function OnboardingModal() {
         <h2 id="onboarding-title">Cómo funciona</h2>
         <ol className={styles.steps}>
           <li>
-            <strong>Sube tu listado</strong> — el PDF o Excel de vacantes tal cual te lo dan.
+            <strong>Sube tu listado</strong> — el PDF de vacantes tal cual te lo dan.
           </li>
           <li>
             <strong>Indica tu ubicación</strong> — calculamos la distancia y ruta a cada centro.

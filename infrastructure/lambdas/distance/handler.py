@@ -25,18 +25,35 @@ def _chunk(items: list, size: int) -> list[list]:
     return [items[i:i + size] for i in range(0, len(items), size)]
 
 
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_valid_destination(d) -> bool:
+    return isinstance(d, dict) and isinstance(d.get("id"), str) and _is_number(d.get("lat")) and _is_number(d.get("lng"))
+
+
 def lambda_handler(event, context):
     try:
         payload = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
         return _response(400, {"error": "JSON inválido."})
 
+    # Sin estos chequeos de tipo, un body con formas inesperadas (origin como
+    # string/lista, destinations con elementos sin lat/lng numéricos...) rompía
+    # más abajo con una excepción sin capturar → 500 crudo en vez de un 400 limpio.
+    if not isinstance(payload, dict):
+        return _response(400, {"error": "El body debe ser un objeto JSON."})
+
     origin = payload.get("origin")
-    destinations = payload.get("destinations") or []
-    if not origin or "lat" not in origin or "lng" not in origin:
+    if not isinstance(origin, dict) or not _is_number(origin.get("lat")) or not _is_number(origin.get("lng")):
         return _response(400, {"error": "Falta 'origin' con lat/lng."})
-    if not destinations:
+
+    destinations = payload.get("destinations")
+    if not isinstance(destinations, list) or not destinations:
         return _response(400, {"error": "Falta 'destinations'."})
+    if not all(_is_valid_destination(d) for d in destinations):
+        return _response(400, {"error": "Cada elemento de 'destinations' debe tener id, lat y lng."})
 
     sub, email = usage_limiter.get_user_claims(event)
     if not usage_limiter.try_consume("distance", len(destinations), sub):

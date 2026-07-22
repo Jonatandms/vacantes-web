@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Qué es
 
 SPA (Vite + React + TypeScript) para que un docente ordene sus preferencias en el
-acto de elección semanal de vacantes del Gobierno de Aragón: sube el PDF/Excel
-oficial de vacantes, indica su ubicación, filtra/ordena por distancia y va
+acto de elección semanal de vacantes del Gobierno de Aragón: sube el PDF
+oficial de vacantes (no se admite Excel), indica su ubicación, filtra/ordena por distancia y va
 clasificando vacantes en una lista de preferencias reordenable (drag&drop o
 escribiendo la posición). Exporta la lista final a PDF. En producción:
 [vacantes.jdmdeveloper.dev](https://vacantes.jdmdeveloper.dev).
@@ -98,9 +98,9 @@ navegador → CloudFront (vacantes.jdmdeveloper.dev)
 
 ### Parsing de ficheros de vacantes
 
-`src/lib/parsing/parseVacantesFile.ts` decide por extensión y hace `import()`
-dinámico del parser correspondiente (pdfjs-dist y xlsx son pesados, no deben ir en
-el bundle inicial):
+`src/lib/parsing/parseVacantesFile.ts` solo acepta `.pdf` (Excel se admitió en su día
+y se quitó — no hay que volver a añadirlo salvo que se pida explícitamente) y hace
+`import()` dinámico del parser (pdfjs-dist es pesado, no debe ir en el bundle inicial):
 
 - **PDF**: el Gobierno de Aragón usa al menos 4 variantes de este documento —
   "vacantes singulares" (acto de elección semanal, Secundaria), "oferta
@@ -127,10 +127,6 @@ el bundle inicial):
   Adicional/Requisitos Vacante Perfilada — porque si no se pierde entero cuando
   el bloque no tiene un "Requisitos Vacante Perfilada" propio que lo reclame
   (ver el razonamiento forward/backward en `labels.ts`).
-- **Excel (.xlsx)**: columnas equivalentes a los campos del PDF —
-  [`docs/excel-column-mapping.md`](docs/excel-column-mapping.md) documenta el
-  mapeo exacto de cabeceras reconocidas (`excelColumnMap.ts`) y cómo ajustarlo si
-  un fichero real trae cabeceras distintas.
 
 ### Estado y UI
 

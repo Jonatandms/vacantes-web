@@ -1,7 +1,7 @@
 # Vacantes web
 
 Aplicación web para ordenar preferencias en el acto de elección semanal de vacantes
-docentes: sube el PDF o Excel de vacantes, indica tu ubicación, filtra y ordena por
+docentes: sube el PDF de vacantes, indica tu ubicación, filtra y ordena por
 distancia, y ve clasificando vacantes en una lista de preferencias reordenable
 (arrastrando o escribiendo el número de posición). Al terminar, comprueba que no te
 has dejado ninguna sin clasificar.
@@ -76,23 +76,20 @@ navegador → CloudFront (vacantes.jdmdeveloper.dev)
 Infraestructura como código en `infrastructure/` (AWS CDK, Python) — ver
 [`infrastructure/README.md`](infrastructure/README.md) para desplegarla.
 
-## Formatos de fichero de vacantes admitidos
+## Formato de fichero de vacantes admitido
 
-- **PDF**: el formato "Relación de vacantes singulares" del Gobierno de Aragón (ver
-  `Vacantes oferta singular 08-06-2026.pdf` en la raíz del proyecto como ejemplo). El
-  parser (`src/lib/parsing/pdf/`) está verificado contra las 16 vacantes reales de ese
-  documento, incluyendo los casos límite (especialidad envuelta en dos líneas, vacantes
-  perfiladas, distintos cuerpos, bloques sin campos opcionales...).
-- **Excel (.xlsx)**: se esperan columnas equivalentes a los campos del PDF. Ver
-  [`docs/excel-column-mapping.md`](docs/excel-column-mapping.md) para el mapeo exacto de
-  cabeceras reconocidas y cómo ajustarlo si un fichero real usa cabeceras distintas.
+Solo PDF — no se admite Excel. El Gobierno de Aragón publica varias variantes de este
+documento (vacantes singulares, oferta general/ordinaria a funcionarios e interinos,
+oferta a Maestros de Primaria), cada una con su propia cabecera de página y algunos
+campos que las otras no traen. El parser (`src/lib/parsing/pdf/`) está verificado
+contra documentos reales de las 4 variantes — ver el detalle de casos límite en
+`CLAUDE.md`.
 
 ## Estructura del proyecto
 
 ```text
 src/
   lib/parsing/pdf/      parser del PDF (extractPdfLines + parseVacantesFromLines)
-  lib/parsing/excel/    parser del Excel de vacantes
   lib/geocoding/        cliente del proxy de Maps (geocodeProfesor/geocodeCentro/distanceMatrix) y dataset de centros
   lib/moveItem.ts       utilidad de reordenación (compartida por drag&drop y edición manual)
   store/                estado global (Zustand, persistido en localStorage)
